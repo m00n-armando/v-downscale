@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Downscale, shrink videos</title>
+<title>Downscale, perkecil video</title>
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="apple-touch-icon" href="/logo.png">
 <link rel="stylesheet" href="/styles.css">
@@ -14,62 +14,68 @@
     <img class="brand-logo" src="/logo.png" alt="" width="44" height="44">
     <div class="brand-text">
       <p class="wordmark">Downscale</p>
-      <p class="sub">Shrink a video's resolution. The file never leaves this computer.</p>
+      <p class="sub" data-i18n="sub">Perkecil resolusi video. File tidak pernah meninggalkan komputer ini.</p>
     </div>
   </div>
-  <p class="health" id="health" role="status">Checking ffmpeg...</p>
+  <div class="topbar-right">
+    <p class="health" id="health" role="status" data-i18n="healthChecking">Memeriksa ffmpeg...</p>
+    <div class="lang-toggle" role="group" aria-label="Bahasa" data-i18n-aria="language">
+      <button type="button" id="langId" aria-pressed="true">ID</button>
+      <button type="button" id="langEn" aria-pressed="false">EN</button>
+    </div>
+  </div>
 </header>
 <main class="layout">
   <section class="panel preview-panel" aria-labelledby="previewHeading">
-    <h2 id="previewHeading" class="panel-title">Video</h2>
+    <h2 id="previewHeading" class="panel-title" data-i18n="videoHeading">Video</h2>
     <div id="dropzone" class="dropzone">
       <div id="emptyState" class="empty">
         <div class="frames" aria-hidden="true"><span class="f1"></span><span class="f2"></span><span class="f3"></span></div>
-        <p class="empty-title">No video yet</p>
-        <p class="empty-text">Drag a video file here, or pick one from your computer.</p>
-        <label class="btn btn-secondary" for="fileInput">Choose video</label>
+        <p class="empty-title" data-i18n="emptyTitle">Belum ada video</p>
+        <p class="empty-text" data-i18n="emptyText">Seret file video ke sini, atau pilih dari komputermu.</p>
+        <label class="btn btn-secondary" for="fileInput" data-i18n="chooseVideo">Pilih video</label>
       </div>
       <figure id="fileStage" class="hidden">
         <video id="preview" controls playsinline></video>
         <figcaption class="meta-grid">
-          <div><dt>File name</dt><dd id="mName" class="mono">-</dd></div>
-          <div><dt>Original</dt><dd id="mRes" class="mono">-</dd></div>
-          <div><dt>Duration</dt><dd id="mDur" class="mono">-</dd></div>
-          <div><dt>Original size</dt><dd id="mSize" class="mono">-</dd></div>
+          <div><dt data-i18n="fileName">Nama file</dt><dd id="mName" class="mono">-</dd></div>
+          <div><dt data-i18n="original">Asli</dt><dd id="mRes" class="mono">-</dd></div>
+          <div><dt data-i18n="duration">Durasi</dt><dd id="mDur" class="mono">-</dd></div>
+          <div><dt data-i18n="originalSize">Ukuran asli</dt><dd id="mSize" class="mono">-</dd></div>
         </figcaption>
       </figure>
     </div>
     <input type="file" id="fileInput" accept="video/*,.mkv,.avi,.mov,.m4v" class="visually-hidden">
     <div class="row-actions hidden" id="fileActions">
-      <label class="btn btn-secondary" for="fileInput">Replace video</label>
-      <button type="button" class="btn btn-ghost" id="clearBtn">Remove</button>
+      <label class="btn btn-secondary" for="fileInput" data-i18n="replaceVideo">Ganti video</label>
+      <button type="button" class="btn btn-ghost" id="clearBtn" data-i18n="remove">Hapus</button>
     </div>
     <div id="result" class="result hidden" aria-live="polite">
-      <h3 class="result-title">Downscale result</h3>
+      <h3 class="result-title" data-i18n="resultTitle">Hasil downscale</h3>
       <video id="resultPreview" controls playsinline></video>
       <dl class="meta-grid">
-        <div><dt>Result resolution</dt><dd id="rRes" class="mono">-</dd></div>
-        <div><dt>Result size</dt><dd id="rSize" class="mono">-</dd></div>
-        <div><dt>Smaller by</dt><dd id="rSave" class="mono">-</dd></div>
-        <div id="rTargetRow" class="hidden"><dt>Target size</dt><dd id="rTarget" class="mono">-</dd></div>
+        <div><dt data-i18n="resultRes">Resolusi hasil</dt><dd id="rRes" class="mono">-</dd></div>
+        <div><dt data-i18n="resultSize">Ukuran hasil</dt><dd id="rSize" class="mono">-</dd></div>
+        <div><dt data-i18n="smallerBy">Lebih kecil</dt><dd id="rSave" class="mono">-</dd></div>
+        <div id="rTargetRow" class="hidden"><dt data-i18n="targetSize">Ukuran target</dt><dd id="rTarget" class="mono">-</dd></div>
       </dl>
       <div class="row-actions">
-        <a class="btn btn-primary" id="downloadBtn" href="#" download>Download result</a>
-        <button type="button" class="btn btn-secondary" id="againBtn">Downscale another video</button>
+        <a class="btn btn-primary" id="downloadBtn" href="#" download data-i18n="downloadResult">Unduh hasil</a>
+        <button type="button" class="btn btn-secondary" id="againBtn" data-i18n="anotherVideo">Downscale video lain</button>
       </div>
     </div>
   </section>
   <section class="panel settings" aria-labelledby="settingsHeading">
-    <h2 id="settingsHeading" class="panel-title">Settings</h2>
+    <h2 id="settingsHeading" class="panel-title" data-i18n="settings">Pengaturan</h2>
     <div class="field">
-      <span class="label" id="modeLabel">How to shrink</span>
+      <span class="label" id="modeLabel" data-i18n="howToShrink">Cara memperkecil</span>
       <div class="presets mode-toggle" role="group" aria-labelledby="modeLabel">
-        <button type="button" id="modeRes" aria-pressed="true">Lower resolution</button>
-        <button type="button" id="modeSize" aria-pressed="false">Hit a target size</button>
+        <button type="button" id="modeRes" aria-pressed="true" data-i18n="lowerRes">Turunkan resolusi</button>
+        <button type="button" id="modeSize" aria-pressed="false" data-i18n="hitTarget">Capai ukuran target</button>
       </div>
     </div>
     <div class="field" id="heightField">
-      <span class="label" id="presetLabel">Target height</span>
+      <span class="label" id="presetLabel" data-i18n="targetHeight">Tinggi target</span>
       <div class="presets" role="group" aria-labelledby="presetLabel" id="presets">
         <button type="button" data-h="1080">1080p</button>
         <button type="button" data-h="720">720p</button>
@@ -77,13 +83,13 @@
         <button type="button" data-h="360">360p</button>
       </div>
       <div class="custom-height">
-        <label for="customH">Or a custom height (px)</label>
+        <label for="customH" data-i18n="customHeight">Atau tinggi custom (px)</label>
         <input type="number" id="customH" min="120" max="4320" step="2" inputmode="decimal" placeholder="720">
       </div>
-      <p class="hint" id="targetHint">Pick a video first to see which presets are enabled.</p>
+      <p class="hint" id="targetHint" data-i18n="targetHintPick">Pilih video dulu untuk melihat preset mana yang aktif.</p>
     </div>
     <div class="field hidden" id="sizeField">
-      <span class="label" id="sizeLabel">Maximum file size</span>
+      <span class="label" id="sizeLabel" data-i18n="maximumSize">Ukuran file maksimum</span>
       <div class="presets" role="group" aria-labelledby="sizeLabel" id="sizePresets">
         <button type="button" data-mb="8">8 MB</button>
         <button type="button" data-mb="19.9">19.9 MB</button>
@@ -92,47 +98,47 @@
         <button type="button" data-mb="100">100 MB</button>
       </div>
       <div class="custom-height">
-        <label for="customMB">Or a custom size (MB)</label>
+        <label for="customMB" data-i18n="customSize">Atau ukuran custom (MB)</label>
         <input type="number" id="customMB" min="0.5" max="8192" step="0.5" inputmode="decimal" placeholder="25">
       </div>
-      <p class="hint" id="sizeHint">Pick a video first, then choose a maximum size.</p>
+      <p class="hint" id="sizeHint" data-i18n="sizeHintPick">Pilih video dulu, lalu tentukan ukuran maksimum.</p>
     </div>
     <div class="field" id="crfField">
-      <label for="crf">Quality <span class="mono" id="crfVal">23</span></label>
+      <label for="crf"><span data-i18n="quality">Kualitas</span> <span class="mono" id="crfVal">23</span></label>
       <input type="range" id="crf" min="16" max="34" step="1" value="23">
-      <p class="hint" id="crfHint">CRF 23, balanced between file size and detail. Lower numbers mean a larger, sharper file.</p>
+      <p class="hint" id="crfHint" data-i18n="crfMid">CRF seimbang antara ukuran file dan detail. Angka lebih kecil berarti file lebih besar dan tajam.</p>
     </div>
     <div class="field two-col">
       <div>
-        <label for="speed">Encode speed</label>
+        <label for="speed" data-i18n="encodeSpeed">Kecepatan encode</label>
         <select id="speed">
-          <option value="ultrafast">Fastest, larger result</option>
-          <option value="superfast">Fast</option>
-          <option value="fast" selected>Balanced (fast)</option>
-          <option value="medium">Slow, smaller result</option>
+          <option value="ultrafast" data-i18n="speedUltrafast">Tercepat, hasil lebih besar</option>
+          <option value="superfast" data-i18n="speedSuperfast">Cepat</option>
+          <option value="fast" selected data-i18n="speedFast">Seimbang (cepat)</option>
+          <option value="medium" data-i18n="speedMedium">Lambat, hasil lebih kecil</option>
         </select>
       </div>
       <div>
-        <label for="fps">Frame rate</label>
+        <label for="fps" data-i18n="frameRate">Frame rate</label>
         <select id="fps">
-          <option value="0" selected>Same as original</option>
-          <option value="30">At most 30 fps</option>
-          <option value="24">At most 24 fps</option>
-          <option value="60">At most 60 fps</option>
+          <option value="0" selected data-i18n="fpsSame">Sama seperti asli</option>
+          <option value="30" data-i18n="fps30">Maksimum 30 fps</option>
+          <option value="24" data-i18n="fps24">Maksimum 24 fps</option>
+          <option value="60" data-i18n="fps60">Maksimum 60 fps</option>
         </select>
       </div>
     </div>
-    <p class="summary mono" id="summary" aria-live="polite">No video selected yet.</p>
-    <button type="button" class="btn btn-primary btn-big" id="encodeBtn" disabled>Start downscale</button>
+    <p class="summary mono" id="summary" aria-live="polite" data-i18n="summaryNone">Belum ada video dipilih.</p>
+    <button type="button" class="btn btn-primary btn-big" id="encodeBtn" disabled data-i18n="startDownscale">Mulai downscale</button>
     <div id="progressWrap" class="hidden">
-      <div class="progress-row"><span id="progressLabel">Uploading file...</span><span class="mono" id="progressPct">0%</span></div>
-      <div class="progress" role="progressbar" aria-label="Downscale progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
-      <button type="button" class="btn btn-ghost" id="cancelBtn">Cancel</button>
+      <div class="progress-row"><span id="progressLabel" data-i18n="uploading">Mengunggah file...</span><span class="mono" id="progressPct">0%</span></div>
+      <div class="progress" role="progressbar" aria-label="Progres downscale" data-i18n-aria="progressAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+      <button type="button" class="btn btn-ghost" id="cancelBtn" data-i18n="cancel">Batal</button>
     </div>
     <p class="error hidden" id="errorBox" role="alert"></p>
   </section>
 </main>
-<footer class="foot"><p>Processing stays local on 127.0.0.1. Output is always mp4 (H.264 + AAC).</p></footer>
+<footer class="foot"><p data-i18n="footer">Proses tetap lokal di 127.0.0.1. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.</p></footer>
 <script src="/app.js" defer></script>
 </body>
 </html>

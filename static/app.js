@@ -1,7 +1,166 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+const I18N = {
+  en: {
+    title: "Downscale, shrink videos",
+    sub: "Shrink a video's resolution. The file never leaves this computer.",
+    healthChecking: "Checking ffmpeg...",
+    healthReady: (v) => v ? ("ffmpeg ready: " + v) : "ffmpeg ready",
+    healthReadyId: "ffmpeg ready",
+    healthNotFound: "ffmpeg not found",
+    healthReadyText: "ffmpeg ready",
+    healthWeb: "Web preview: encoding runs in the desktop app",
+    healthWebShort: "Web preview",
+    language: "Language",
+    videoHeading: "Video",
+    emptyTitle: "No video yet",
+    emptyText: "Drag a video file here, or pick one from your computer.",
+    chooseVideo: "Choose video",
+    fileName: "File name",
+    original: "Original",
+    duration: "Duration",
+    originalSize: "Original size",
+    replaceVideo: "Replace video",
+    remove: "Remove",
+    resultTitle: "Downscale result",
+    resultRes: "Result resolution",
+    resultSize: "Result size",
+    smallerBy: "Smaller by",
+    targetSize: "Target size",
+    downloadResult: "Download result",
+    anotherVideo: "Downscale another video",
+    settings: "Settings",
+    howToShrink: "How to shrink",
+    lowerRes: "Lower resolution",
+    hitTarget: "Hit a target size",
+    targetHeight: "Target height",
+    customHeight: "Or a custom height (px)",
+    maximumSize: "Maximum file size",
+    customSize: "Or a custom size (MB)",
+    quality: "Quality",
+    encodeSpeed: "Encode speed",
+    frameRate: "Frame rate",
+    speedUltrafast: "Fastest, larger result",
+    speedSuperfast: "Fast",
+    speedFast: "Balanced (fast)",
+    speedMedium: "Slow, smaller result",
+    fpsSame: "Same as original",
+    fps30: "At most 30 fps",
+    fps24: "At most 24 fps",
+    fps60: "At most 60 fps",
+    startDownscale: "Start downscale",
+    uploading: "Uploading file...",
+    progressAria: "Downscale progress",
+    cancel: "Cancel",
+    footer: "Processing stays local on 127.0.0.1. Output is always mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
+    alreadyUnder: "The original file is already under this target, so it does not need shrinking.",
+    estBitrate: (n) => "Estimated video bitrate about " + n + " kbps. Resolution adapts to that bitrate automatically.",
+    sizeAuto: "Resolution adapts automatically to the duration and the target size.",
+    sizeHintPick: "Pick a video first, then choose a maximum size.",
+    targetHintOk: (h, dims, w, oh) => "A " + h + "px target gives " + dims + " from the original " + w + " x " + oh + ".",
+    targetHintLow: (mh) => "The target must be below " + mh + "px (this video's original height).",
+    targetHintPick: "Pick a video first to see which presets are enabled.",
+    summaryNone: "No video selected yet.",
+    summaryRes: (w, h, size, th, dims) => w + " x " + h + " (" + size + ") -> target " + th + "px, result " + dims,
+    summarySize: (w, h, size, mb) => w + " x " + h + " (" + size + ") -> max " + mb + " MB, bitrate and resolution adapt automatically",
+    crfLow: "Low CRF: larger file, detail almost identical to the original.",
+    crfMid: "CRF balanced between file size and visible detail.",
+    crfHigh: "High CRF: much smaller file, detail starts to drop noticeably.",
+    notVideo: "That file is not a readable video. Choose an mp4, mov, mkv, webm, avi, or m4v file.",
+    reading: "reading...",
+    smallerPct: (p) => p + "% smaller",
+    statusSize: "Shrinking to the target size...",
+    statusRes: "Shrinking the video...",
+    cancelled: "Cancelled. Your original file was not changed.",
+    jobStatusError: "Could not read the job status.",
+    downscaleFailed: "Downscale failed.",
+    uploadingLong: "Uploading the file to the local server...",
+    serverRejected: "The server rejected this file.",
+    connDropped: "Connection to the local server dropped. Make sure app.py is still running, then try again.",
+    ffmpegMissing: "ffmpeg was not found on this computer. Install ffmpeg, add it to PATH, then restart the app with start.bat."
+  },
+  id: {
+    title: "Downscale, perkecil video",
+    sub: "Perkecil resolusi video. File tidak pernah meninggalkan komputer ini.",
+    healthChecking: "Memeriksa ffmpeg...",
+    healthReady: (v) => v ? ("ffmpeg siap: " + v) : "ffmpeg siap",
+    healthNotFound: "ffmpeg tidak ditemukan",
+    healthWeb: "Pratinjau web: encoding jalan di aplikasi desktop",
+    language: "Bahasa",
+    videoHeading: "Video",
+    emptyTitle: "Belum ada video",
+    emptyText: "Seret file video ke sini, atau pilih dari komputermu.",
+    chooseVideo: "Pilih video",
+    fileName: "Nama file",
+    original: "Asli",
+    duration: "Durasi",
+    originalSize: "Ukuran asli",
+    replaceVideo: "Ganti video",
+    remove: "Hapus",
+    resultTitle: "Hasil downscale",
+    resultRes: "Resolusi hasil",
+    resultSize: "Ukuran hasil",
+    smallerBy: "Lebih kecil",
+    targetSize: "Ukuran target",
+    downloadResult: "Unduh hasil",
+    anotherVideo: "Downscale video lain",
+    settings: "Pengaturan",
+    howToShrink: "Cara memperkecil",
+    lowerRes: "Turunkan resolusi",
+    hitTarget: "Capai ukuran target",
+    targetHeight: "Tinggi target",
+    customHeight: "Atau tinggi custom (px)",
+    maximumSize: "Ukuran file maksimum",
+    customSize: "Atau ukuran custom (MB)",
+    quality: "Kualitas",
+    encodeSpeed: "Kecepatan encode",
+    frameRate: "Frame rate",
+    speedUltrafast: "Tercepat, hasil lebih besar",
+    speedSuperfast: "Cepat",
+    speedFast: "Seimbang (cepat)",
+    speedMedium: "Lambat, hasil lebih kecil",
+    fpsSame: "Sama seperti asli",
+    fps30: "Maksimum 30 fps",
+    fps24: "Maksimum 24 fps",
+    fps60: "Maksimum 60 fps",
+    startDownscale: "Mulai downscale",
+    uploading: "Mengunggah file...",
+    progressAria: "Progres downscale",
+    cancel: "Batal",
+    footer: "Proses tetap lokal di 127.0.0.1. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
+    alreadyUnder: "File asli sudah di bawah target ini, jadi tidak perlu diperkecil.",
+    estBitrate: (n) => "Estimasi bitrate video sekitar " + n + " kbps. Resolusi menyesuaikan bitrate itu secara otomatis.",
+    sizeAuto: "Resolusi menyesuaikan otomatis dengan durasi dan ukuran target.",
+    sizeHintPick: "Pilih video dulu, lalu tentukan ukuran maksimum.",
+    targetHintOk: (h, dims, w, oh) => "Target " + h + "px menghasilkan " + dims + " dari asli " + w + " x " + oh + ".",
+    targetHintLow: (mh) => "Target harus di bawah " + mh + "px (tinggi asli video ini).",
+    targetHintPick: "Pilih video dulu untuk melihat preset mana yang aktif.",
+    summaryNone: "Belum ada video dipilih.",
+    summaryRes: (w, h, size, th, dims) => w + " x " + h + " (" + size + ") -> target " + th + "px, hasil " + dims,
+    summarySize: (w, h, size, mb) => w + " x " + h + " (" + size + ") -> maks " + mb + " MB, bitrate dan resolusi menyesuaikan otomatis",
+    crfLow: "CRF rendah: file lebih besar, detail hampir sama seperti asli.",
+    crfMid: "CRF seimbang antara ukuran file dan detail yang terlihat.",
+    crfHigh: "CRF tinggi: file jauh lebih kecil, detail mulai turun terasa.",
+    notVideo: "File itu bukan video yang bisa dibaca. Pilih file mp4, mov, mkv, webm, avi, atau m4v.",
+    reading: "membaca...",
+    smallerPct: (p) => p + "% lebih kecil",
+    statusSize: "Memperkecil ke ukuran target...",
+    statusRes: "Memperkecil video...",
+    cancelled: "Dibatalkan. File asli kamu tidak berubah.",
+    jobStatusError: "Tidak bisa membaca status job.",
+    downscaleFailed: "Downscale gagal.",
+    uploadingLong: "Mengunggah file ke server lokal...",
+    serverRejected: "Server menolak file ini.",
+    connDropped: "Koneksi ke server lokal terputus. Pastikan app.py masih jalan, lalu coba lagi.",
+    ffmpegMissing: "ffmpeg tidak ditemukan di komputer ini. Install ffmpeg, tambahkan ke PATH, lalu restart app dengan start.bat."
+  }
+};
+let lang = "id";
+try { const saved = localStorage.getItem("vd-lang"); if (saved === "en" || saved === "id") lang = saved; } catch (e) {}
+const t = () => I18N[lang];
 const els = {
-  health: $("health"), dropzone: $("dropzone"), empty: $("emptyState"), stage: $("fileStage"),
+  health: $("health"), langId: $("langId"), langEn: $("langEn"),
+  dropzone: $("dropzone"), empty: $("emptyState"), stage: $("fileStage"),
   preview: $("preview"), fileInput: $("fileInput"), fileActions: $("fileActions"),
   clearBtn: $("clearBtn"), mName: $("mName"), mRes: $("mRes"), mDur: $("mDur"), mSize: $("mSize"),
   modeRes: $("modeRes"), modeSize: $("modeSize"),
@@ -21,6 +180,8 @@ const els = {
 };
 let file = null, meta = null, objectUrl = null, targetH = 720, targetMB = 25, mode = "res";
 let jobId = null, pollTimer = null, xhr = null, cancelled = false;
+let webMode = false;
+let healthState = { kind: "checking", version: "" };
 const fmtBytes = (n) => {
   if (!n && n !== 0) return "-";
   const u = ["B", "KB", "MB", "GB"]; let i = 0, v = n;
@@ -49,7 +210,17 @@ function setProgress(pct, label) {
   els.progressBar.setAttribute("aria-valuenow", String(p));
   if (label) els.progressLabel.textContent = label;
 }
+function renderHealth() {
+  const d = t();
+  els.health.classList.toggle("bad", healthState.kind === "notfound" || healthState.kind === "noserver");
+  if (healthState.kind === "ready") els.health.textContent = d.healthReady(healthState.version);
+  else if (healthState.kind === "notfound") els.health.textContent = d.healthNotFound;
+  else if (healthState.kind === "web") els.health.textContent = d.healthWeb;
+  else if (healthState.kind === "noserver") els.health.textContent = lang === "id" ? "server tidak merespons" : "server not responding";
+  else els.health.textContent = d.healthChecking;
+}
 function refreshControls() {
+  const d = t();
   const has = !!meta;
   const busy = !!pollTimer;
   els.modeRes.disabled = busy;
@@ -73,37 +244,34 @@ function refreshControls() {
   const sizeValid = has && Number.isFinite(targetMB) && targetMB >= 0.5 && targetMB <= 8192 &&
     file && file.size > targetMB * 1000000;
   const valid = mode === "size" ? sizeValid : resValid;
-  els.encodeBtn.disabled = !valid || busy;
+  els.encodeBtn.disabled = !valid || busy || webMode;
   if (has && mode === "size") {
     if (file.size <= targetMB * 1000000) {
-      els.sizeHint.textContent = "The original file is already under this target, so it does not need shrinking.";
+      els.sizeHint.textContent = d.alreadyUnder;
     } else if (meta.dur > 0) {
       const vkbps = Math.max(0, Math.round(targetMB * 1000000 * 8 * 0.94 / meta.dur / 1000) - 128);
-      els.sizeHint.textContent = "Estimated video bitrate about " + vkbps + " kbps. Resolution adapts to that bitrate automatically.";
+      els.sizeHint.textContent = d.estBitrate(vkbps);
     } else {
-      els.sizeHint.textContent = "Resolution adapts automatically to the duration and the target size.";
+      els.sizeHint.textContent = d.sizeAuto;
     }
   } else {
-    els.sizeHint.textContent = "Pick a video first, then choose a maximum size.";
+    els.sizeHint.textContent = d.sizeHintPick;
   }
   if (has) {
     els.targetHint.textContent = resValid
-      ? "A " + targetH + "px target gives " + outDims(targetH) + " from the original " + meta.w + " x " + meta.h + "."
-      : "The target must be below " + meta.h + "px (this video's original height).";
+      ? d.targetHintOk(targetH, outDims(targetH), meta.w, meta.h)
+      : d.targetHintLow(meta.h);
   } else {
-    els.targetHint.textContent = "Pick a video first to see which presets are enabled.";
+    els.targetHint.textContent = d.targetHintPick;
   }
   els.summary.textContent = has
     ? (mode === "size"
-      ? (meta.w + " x " + meta.h + " (" + fmtBytes(file.size) + ") -> max " + fmtMb(targetMB) + " MB, bitrate and resolution adapt automatically")
-      : (meta.w + " x " + meta.h + " (" + fmtBytes(file.size) + ") -> target " + targetH + "px, result " + outDims(targetH)))
-    : "No video selected yet.";
+      ? d.summarySize(meta.w, meta.h, fmtBytes(file.size), fmtMb(targetMB))
+      : d.summaryRes(meta.w, meta.h, fmtBytes(file.size), targetH, outDims(targetH)))
+    : d.summaryNone;
   const crf = +els.crf.value;
   els.crfVal.textContent = crf;
-  els.crfHint.textContent = crf < 20
-    ? "Low CRF: larger file, detail almost identical to the original."
-    : (crf <= 26 ? "CRF balanced between file size and visible detail."
-      : "High CRF: much smaller file, detail starts to drop noticeably.");
+  els.crfHint.textContent = crf < 20 ? d.crfLow : (crf <= 26 ? d.crfMid : d.crfHigh);
 }
 function pickPreset(h, fromCustom) {
   targetH = h;
@@ -124,6 +292,27 @@ function setMode(m) {
   els.crfField.classList.toggle("hidden", m !== "res");
   refreshControls();
 }
+function applyLang(save) {
+  const d = t();
+  document.documentElement.lang = lang;
+  document.title = d.title;
+  els.langId.setAttribute("aria-pressed", String(lang === "id"));
+  els.langEn.setAttribute("aria-pressed", String(lang === "en"));
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.dataset.i18n;
+    if (typeof d[k] === "string") el.textContent = d[k];
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+    const k = el.dataset.i18nAria;
+    if (typeof d[k] === "string") el.setAttribute("aria-label", d[k]);
+  });
+  if (file && !meta) els.mRes.textContent = d.reading;
+  renderHealth();
+  refreshControls();
+  if (save) { try { localStorage.setItem("vd-lang", lang); } catch (e) {} }
+}
+els.langId.addEventListener("click", () => { lang = "id"; applyLang(true); });
+els.langEn.addEventListener("click", () => { lang = "en"; applyLang(true); });
 els.presets.forEach((b) => b.addEventListener("click", () => pickPreset(+b.dataset.h, false)));
 els.customH.addEventListener("change", () => {
   const v = parseInt(els.customH.value, 10);
@@ -138,11 +327,12 @@ els.modeRes.addEventListener("click", () => setMode("res"));
 els.modeSize.addEventListener("click", () => setMode("size"));
 ["crf", "speed", "fps"].forEach((id) => $(id).addEventListener("input", refreshControls));
 function loadFile(f) {
+  const d = t();
   showError("");
   hideResult();
   const okExt = /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f ? f.name : "");
   if (!f || !(f.type.startsWith("video/") || okExt)) {
-    showError("That file is not a readable video. Choose an mp4, mov, mkv, webm, avi, or m4v file.");
+    showError(d.notVideo);
     return;
   }
   file = f; meta = null;
@@ -154,7 +344,7 @@ function loadFile(f) {
   els.fileActions.classList.remove("hidden");
   els.mName.textContent = f.name;
   els.mSize.textContent = fmtBytes(f.size);
-  els.mRes.textContent = "reading..."; els.mDur.textContent = "-";
+  els.mRes.textContent = d.reading; els.mDur.textContent = "-";
   refreshControls();
 }
 els.preview.addEventListener("loadedmetadata", () => {
@@ -196,12 +386,13 @@ function stopPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 }
 async function pollJob() {
+  const d = t();
   try {
     const r = await fetch("/api/jobs/" + jobId);
-    if (!r.ok) throw new Error("Could not read the job status.");
+    if (!r.ok) throw new Error(d.jobStatusError);
     const j = await r.json();
     if (j.status === "encoding") {
-      const label = j.params && j.params.mode === "size" ? "Shrinking to the target size..." : "Shrinking the video...";
+      const label = j.params && j.params.mode === "size" ? d.statusSize : d.statusRes;
       setProgress(j.progress, label);
       return;
     }
@@ -211,7 +402,7 @@ async function pollJob() {
       const isSize = j.params && j.params.mode === "size";
       els.rRes.textContent = om.width ? (om.width + " x " + om.height) : outDims(+j.params.height);
       els.rSize.textContent = fmtBytes(j.output_size);
-      els.rSave.textContent = j.input_size ? (Math.max(0, Math.round((1 - j.output_size / j.input_size) * 100)) + "% smaller") : "-";
+      els.rSave.textContent = j.input_size ? d.smallerPct(Math.max(0, Math.round((1 - j.output_size / j.input_size) * 100))) : "-";
       els.rTargetRow.classList.toggle("hidden", !isSize);
       if (isSize) els.rTarget.textContent = "max " + fmtMb(j.params.target_mb) + " MB";
       els.downloadBtn.href = "/api/jobs/" + j.id + "/download";
@@ -220,18 +411,19 @@ async function pollJob() {
       els.result.classList.remove("hidden");
       els.result.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } else if (j.status === "cancelled") {
-      showError("Cancelled. Your original file was not changed.");
+      showError(d.cancelled);
     } else {
-      showError(j.error || "Downscale failed.");
+      showError(j.error || d.downscaleFailed);
     }
     jobId = null; refreshControls();
   } catch (e) { /* server busy, retry on the next tick */ }
 }
 els.encodeBtn.addEventListener("click", () => {
   if (!file || !meta) return;
+  const d = t();
   showError(""); hideResult(); cancelled = false;
   els.progressWrap.classList.remove("hidden");
-  setProgress(0, "Uploading the file to the local server...");
+  setProgress(0, d.uploadingLong);
   els.encodeBtn.disabled = true;
   const qs = new URLSearchParams({
     name: file.name, height: String(targetH), crf: els.crf.value,
@@ -242,7 +434,7 @@ els.encodeBtn.addEventListener("click", () => {
   xhr.open("POST", "/api/jobs?" + qs);
   xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
   xhr.upload.addEventListener("progress", (e) => {
-    if (e.lengthComputable) setProgress(e.loaded / e.total * 30, "Uploading the file to the local server...");
+    if (e.lengthComputable) setProgress(e.loaded / e.total * 30, d.uploadingLong);
   });
   xhr.addEventListener("load", () => {
     const resp = xhr.responseText, status = xhr.status;
@@ -251,18 +443,18 @@ els.encodeBtn.addEventListener("click", () => {
     try { j = JSON.parse(resp); } catch (e) { j = {}; }
     if (status < 200 || status >= 300) {
       els.progressWrap.classList.add("hidden");
-      showError(j.error || "The server rejected this file.");
+      showError(j.error || d.serverRejected);
       refreshControls(); return;
     }
     jobId = j.id;
-    setProgress(0, mode === "size" ? "Shrinking to the target size..." : "Shrinking the video...");
+    setProgress(0, mode === "size" ? d.statusSize : d.statusRes);
     pollTimer = setInterval(pollJob, 700);
     pollJob();
     refreshControls();
   });
   xhr.addEventListener("error", () => {
     xhr = null; els.progressWrap.classList.add("hidden");
-    if (!cancelled) showError("Connection to the local server dropped. Make sure app.py is still running, then try again.");
+    if (!cancelled) showError(d.connDropped);
     refreshControls();
   });
   xhr.addEventListener("abort", () => { xhr = null; });
@@ -274,25 +466,40 @@ els.cancelBtn.addEventListener("click", async () => {
   if (jobId) { try { await fetch("/api/jobs/" + jobId, { method: "DELETE" }); } catch (e) {} }
   stopPolling(); jobId = null;
   els.progressWrap.classList.add("hidden");
-  showError("Cancelled. Your original file was not changed.");
+  showError(t().cancelled);
   refreshControls();
 });
-// Keep a session stream open: the server watches it and stops itself
-// shortly after the last page goes away, so closing the browser closes the app.
-if ("EventSource" in window) {
-  const session = new EventSource("/api/session");
-  session.onerror = () => {};
-}
-fetch("/api/health").then((r) => r.json()).then((h) => {
-  if (h.ffmpeg_ok) {
-    els.health.textContent = h.ffmpeg ? ("ffmpeg ready: " + h.ffmpeg.replace("ffmpeg version ", "v")) : "ffmpeg ready";
-  } else {
-    els.health.textContent = "ffmpeg not found";
-    els.health.classList.add("bad");
-    showError("ffmpeg was not found on this computer. Install ffmpeg, add it to PATH, then restart the app with start.bat.");
+// Keep a session stream open (local app only): the server watches it and stops
+// itself shortly after the last page goes away, so closing the browser closes the app.
+function startSession() {
+  if ("EventSource" in window) {
+    const session = new EventSource("/api/session");
+    session.onerror = () => {};
   }
+}
+fetch("/api/health").then(async (r) => {
+  if (r.status === 404) {
+    // Static web hosting has no local encoder behind /api. Show a calm
+    // preview note instead of the red server error, and keep Start disabled.
+    webMode = true;
+    healthState = { kind: "web", version: "" };
+    renderHealth();
+    refreshControls();
+    return;
+  }
+  const h = await r.json();
+  if (h.ffmpeg_ok) {
+    healthState = { kind: "ready", version: h.ffmpeg ? h.ffmpeg.replace("ffmpeg version ", "v") : "" };
+    startSession();
+  } else {
+    healthState = { kind: "notfound", version: "" };
+    showError(t().ffmpegMissing);
+  }
+  renderHealth();
 }).catch(() => {
-  els.health.textContent = "server not responding";
-  els.health.classList.add("bad");
+  if (!webMode) {
+    healthState = { kind: "noserver", version: "" };
+    renderHealth();
+  }
 });
-refreshControls();
+applyLang(false);

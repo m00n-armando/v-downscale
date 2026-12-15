@@ -25,6 +25,14 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .sub{margin:2px 0 0;color:var(--muted);font-size:14px;max-width:44ch}
 .health{margin:6px 0 0;font-size:13px;color:var(--muted);border:1px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:var(--radius-control)}
 .health.bad{color:var(--error);border-color:var(--error)}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.topbar-right .health{margin:0}
+.lang-toggle{display:flex;gap:6px}
+.lang-toggle button{min-height:44px;padding:8px 14px;border-radius:var(--radius-control);border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.lang-toggle button:hover{border-color:var(--accent);color:var(--accent)}
+.lang-toggle button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lang-toggle button[aria-pressed="true"]:hover{color:#fff}
+.lang-toggle button:disabled{cursor:not-allowed;opacity:.55}
 .layout{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;max-width:1180px;margin:18px auto 0;padding:0 20px 8px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-panel);padding:20px}
 .panel-title{margin:0 0 14px;font-size:15px;font-weight:700}
