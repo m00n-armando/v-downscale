@@ -99,9 +99,10 @@ select{width:100%;min-height:44px;padding:8px 10px;font-size:15px;color:var(--in
 .donate-dialog::backdrop{background:rgba(28,25,23,.55)}
 .donate-dialog h2{margin:0 0 16px;font-size:20px}
 .donate-qr{width:210px;height:210px;border:1px solid var(--line);border-radius:var(--radius-control);background:#fff}
-.donate-links{margin:16px 0 20px;font-size:14px}
-.donate-links a{color:var(--accent);font-weight:600;text-underline-offset:2px}
-.donate-links a:hover{color:var(--accent-dark)}
+.donate-links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 20px}
+.donate-prov{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-control);padding:10px 12px;text-decoration:none;color:#1c1917;font-size:12px;font-weight:600}
+.donate-prov img{height:26px;width:auto}
+.donate-prov:hover{border-color:var(--accent);color:var(--accent)}
 figure{margin:0}
 @media (prefers-color-scheme:dark){
   :root{
