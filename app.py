@@ -506,14 +506,18 @@ def main():
     if not no_open and not force_browser:
         try:
             import webview
-            webview.create_window(
+            window = webview.create_window(
                 f"V-downscale v{APP_VERSION}",
                 url=url,
                 width=1100,
                 height=850,
                 min_size=(380, 560),
                 resizable=True,
+                hidden=True,
+                background_color="#FAF9F7",
             )
+            if window is not None:
+                window.events.loaded += window.show
             window_opened = True
             webview.start()
         except Exception:
