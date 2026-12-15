@@ -81,6 +81,7 @@ V-downscale is free and open source (GPLv3). If it helps you shrink videos witho
 - [Saweria (IDR)](https://saweria.co/ArshitamaStudio): scan the Saweria QR code above, or open the link. You can also scan the DANA QR code.
 - [PayPal (USD)](https://paypal.me/arshitama)
 - [Ko-fi](https://ko-fi.com/G2G11Q9BK2)
+- [DANA](https://m.dana.id/n/link/minta?full_url=https://qr.dana.id/v1/281012012020081361332203): scan the DANA QR above, or open the link
 
 Thank you.
 
@@ -128,6 +129,7 @@ V-downscale gratis dan open source (GPLv3). Kalau aplikasi ini membantu memperke
 - [Saweria (IDR)](https://saweria.co/ArshitamaStudio): pindai kode QR Saweria di atas, atau buka linknya. Kamu juga bisa memindai kode QR DANA.
 - [PayPal (USD)](https://paypal.me/arshitama)
 - [Ko-fi](https://ko-fi.com/G2G11Q9BK2)
+- [DANA](https://m.dana.id/n/link/minta?full_url=https://qr.dana.id/v1/281012012020081361332203): pindai QR DANA di atas, atau buka linknya
 
 Terima kasih.
 
