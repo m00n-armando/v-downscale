@@ -515,7 +515,7 @@ async function pollJob() {
       if (isSize) els.rTarget.textContent = "max " + fmtMb(j.params.target_mb) + " MB";
       els.downloadBtn.href = "/api/jobs/" + j.id + "/download";
       els.downloadBtn.setAttribute("download", j.output_name);
-      els.resultPreview.src = "/api/jobs/" + j.id + "/download";
+      els.resultPreview.src = "/api/jobs/" + j.id + "/download?inline=1";
       els.result.classList.remove("hidden");
       els.result.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } else if (j.status === "cancelled") {

@@ -25,7 +25,7 @@ V-downscale is a tiny local web app that makes videos smaller. Drop a video in, 
 - **Hit a target size**: presets 8, 19.9, 25, 50, 100 MB, or any custom size. The app picks a bitrate and resolution automatically and re-encodes until the output fits under your cap.
 - **Local only**: files are processed by ffmpeg on your machine and are never uploaded anywhere.
 - **System theme**: light or dark, following your OS setting automatically.
-- **Self closing**: when you close the last browser page, the app exits by itself.
+- **Self closing**: when you close the app window (or the last browser page), the app exits by itself.
 - **Speed and fps control**: ultrafast to medium encode presets, keep the original fps or cap at 24, 30, or 60.
 - Output is always MP4 (H.264 + AAC, faststart) for maximum compatibility.
 
@@ -35,7 +35,7 @@ V-downscale is a tiny local web app that makes videos smaller. Drop a video in, 
 
 1. Download `Downscale.exe` from the [Releases](https://github.com/m00n-armando/v-downscale/releases) page.
 2. Install ffmpeg and make sure `ffmpeg` and `ffprobe` are on your PATH (for example `winget install Gyan.FFmpeg`), or place `ffmpeg.exe` and `ffprobe.exe` next to the exe.
-3. Double click the exe. Your browser opens the app. Close the browser page to stop the app.
+3. Double click the exe. The app opens in its own window (it uses the Microsoft Edge WebView2 runtime that ships with Windows 11; if that is missing it falls back to your default browser). Close the window to stop the app. Add `--browser` to force the browser instead.
 
 ### From source (any OS)
 
@@ -115,13 +115,13 @@ V-downscale adalah aplikasi web lokal kecil untuk memperkecil ukuran video. Semu
 - **Hit a target size**: preset 8, 19.9, 25, 50, 100 MB, atau ukuran custom. Aplikasi memilih bitrate dan resolusi otomatis, lalu encode ulang sampai hasil muat di bawah batas yang kamu tentukan. Aman buat kebutuhan seperti limit 19.9 MB.
 - **100% lokal**: video tidak pernah meninggalkan mesinmu.
 - **Tema mengikuti sistem**: terang atau gelap mengikuti pengaturan OS.
-- **Tutup sendiri**: tutup halaman browser terakhir, aplikasi ikut berhenti.
+- **Tutup sendiri**: tutup window aplikasi (atau halaman browser terakhir), aplikasi ikut berhenti.
 - Hasil selalu MP4 (H.264 + AAC, faststart).
 - Kecepatan putar 0.25x sampai 4x di semua versi: slow motion memakai interpolasi frame, kecuali Android yang memakai tahan atau drop frame dari encoder hardware.
 
 ### Cara jalan
 
-**Windows (paling gampang):** unduh `Downscale.exe` dari halaman Releases, pastikan ffmpeg terinstall dan ada di PATH (misalnya `winget install Gyan.FFmpeg`) atau taruh `ffmpeg.exe` dan `ffprobe.exe` di samping exe, lalu dobel klik exe-nya. Browser akan terbuka otomatis.
+**Windows (paling gampang):** unduh `Downscale.exe` dari halaman Releases, pastikan ffmpeg terinstall dan ada di PATH (misalnya `winget install Gyan.FFmpeg`) atau taruh `ffmpeg.exe` dan `ffprobe.exe` di samping exe, lalu dobel klik exe-nya. Aplikasi terbuka di window sendiri (memakai Microsoft Edge WebView2 runtime bawaan Windows 11; kalau tidak ada, otomatis terbuka di browser). Tutup window untuk berhenti.
 
 **Dari source:** butuh Python 3.10+ dan ffmpeg, tanpa install pip apa pun.
 

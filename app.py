@@ -2,7 +2,8 @@
 
 Copyright (C) 2026 Arshitama Digital Studio. Licensed under GPL-3.0.
 
-Run:  python app.py            (opens browser, serves on 127.0.0.1:8765)
+Run:  python app.py            (opens app window, or browser without pywebview)
+      python app.py --browser  (force the system browser)
       python app.py --no-open  (headless, e.g. for tests)
 """
 import json, re, shutil, subprocess, sys, threading, time, urllib.parse, uuid, webbrowser
@@ -382,7 +383,8 @@ class Handler(BaseHTTPRequestHandler):
             job = jobs.get(m.group(1))
             if not job or job.status != "done" or not job.output_path.exists():
                 return self.send_json(404, {"error": "The result is not ready yet."})
-            return self.serve_file(job.output_path, job.snapshot()["output_name"], range_aware=True)
+            inline = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("inline") == ["1"]
+            return self.serve_file(job.output_path, job.snapshot()["output_name"], range_aware=True, inline=inline)
         rel = "index.html" if path == "/" else path.lstrip("/")
         f = (STATIC / rel).resolve()
         if STATIC.resolve() not in f.parents and f != STATIC / "index.html":
@@ -391,7 +393,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_file(f)
         return self.send_json(404, {"error": "Not found."})
 
-    def serve_file(self, f: Path, download_name=None, range_aware=False):
+    def serve_file(self, f: Path, download_name=None, range_aware=False, inline=False):
         size = f.stat().st_size
         start, end, code = 0, size - 1, 200
         rng = self.headers.get("Range", "")
@@ -412,7 +414,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.send_header("Accept-Ranges", "bytes")
         if download_name:
-            self.send_header("Content-Disposition", f'attachment; filename="{download_name}"')
+            kind = "inline" if inline else "attachment"
+            self.send_header("Content-Disposition", f'{kind}; filename="{download_name}"')
         self.end_headers()
         with open(f, "rb") as fh:
             fh.seek(start)
@@ -493,13 +496,41 @@ def main():
             shutil.rmtree(old, ignore_errors=True)
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     server_ref = srv
-    print(f"Downscale is running at http://127.0.0.1:{PORT}  (ffmpeg: {'ok' if FFMPEG else 'NOT FOUND'}). Close the browser page to stop.")
-    if "--no-open" not in sys.argv:
-        threading.Timer(0.6, lambda: webbrowser.open(f"http://127.0.0.1:{PORT}")).start()
+    url = f"http://127.0.0.1:{PORT}"
+    print(f"Downscale is running at {url}  (ffmpeg: {'ok' if FFMPEG else 'NOT FOUND'}). Close the app window to stop.")
+    no_open = "--no-open" in sys.argv
+    force_browser = "--browser" in sys.argv
+    server_thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    server_thread.start()
+    window_opened = False
+    if not no_open and not force_browser:
+        try:
+            import webview
+            webview.create_window(
+                f"V-downscale v{APP_VERSION}",
+                url=url,
+                width=1100,
+                height=850,
+                min_size=(380, 560),
+                resizable=True,
+            )
+            window_opened = True
+            webview.start()
+        except Exception:
+            window_opened = False
+    if not window_opened:
+        if not no_open:
+            threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+        try:
+            server_thread.join()
+        except KeyboardInterrupt:
+            print("\nStopped.")
     try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        print("\nStopped.")
+        srv.shutdown()
+    except Exception:
+        pass
+    srv.server_close()
+    print("\nStopped.")
 
 
 if __name__ == "__main__":
