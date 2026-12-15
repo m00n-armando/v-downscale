@@ -18,6 +18,10 @@
       "destination": "/static/logo.png"
     },
     {
+      "source": "/saweria-qr.png",
+      "destination": "/static/saweria-qr.png"
+    },
+    {
       "source": "/vendor/:path*",
       "destination": "/static/vendor/:path*"
     }

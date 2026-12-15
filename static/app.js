@@ -51,7 +51,7 @@ const I18N = {
     startDownscale: "Start downscale",
     uploading: "Uploading file...",
     progressAria: "Downscale progress",
-    cancel: "Cancel",
+    cancel: "Cancel", donateBtn: "Donate", donateTitle: "Support this project", close: "Close",
     eta: (v) => "Estimated remaining ~" + v,
     supportText: "Support this project:",
     footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
@@ -134,7 +134,7 @@ const I18N = {
     startDownscale: "Mulai downscale",
     uploading: "Mengunggah file...",
     progressAria: "Progres downscale",
-    cancel: "Batal",
+    cancel: "Batal", donateBtn: "Donasi", donateTitle: "Dukung proyek ini", close: "Tutup",
     eta: (v) => "Perkiraan sisa waktu ~" + v,
     supportText: "Dukung proyek ini:",
     footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
@@ -188,7 +188,7 @@ const els = {
   crf: $("crf"), crfVal: $("crfVal"), crfHint: $("crfHint"),
   speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), slowHint: $("slowHint"),
   progressWrap: $("progressWrap"), progressLabel: $("progressLabel"),
-  progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"), progressEta: $("progressEta"),
+  progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"), progressEta: $("progressEta"), donateBtn: $("donateBtn"), donateDialog: $("donateDialog"), donateClose: $("donateClose"),
   cancelBtn: $("cancelBtn"), errorBox: $("errorBox"), result: $("result"),
   resultPreview: $("resultPreview"), rRes: $("rRes"), rSize: $("rSize"), rSave: $("rSave"),
   rTargetRow: $("rTargetRow"), rTarget: $("rTarget"),
@@ -396,6 +396,11 @@ function applyLang(save) {
 }
 els.langId.addEventListener("click", () => { lang = "id"; applyLang(true); });
 els.langEn.addEventListener("click", () => { lang = "en"; applyLang(true); });
+if (els.donateBtn && els.donateDialog) {
+  els.donateBtn.addEventListener("click", () => els.donateDialog.showModal());
+  els.donateClose.addEventListener("click", () => els.donateDialog.close());
+  els.donateDialog.addEventListener("click", (e) => { if (e.target === els.donateDialog) els.donateDialog.close(); });
+}
 els.presets.forEach((b) => b.addEventListener("click", () => pickPreset(+b.dataset.h, false)));
 els.customH.addEventListener("change", () => {
   const v = parseInt(els.customH.value, 10);
