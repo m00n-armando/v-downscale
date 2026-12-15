@@ -62,6 +62,17 @@ On Windows you can also double click `start.bat`. Then open http://127.0.0.1:876
 3. Optional: adjust encode speed and fps.
 4. Click **Start downscale**, watch the progress bar, then click **Download result**.
 
+## Terminal UI (TUI)
+
+No browser needed. Run `python tui.py` (or double-click `tui.bat` on Windows). Arrow keys move between fields, left and right change values, Enter edits a path or number, and Esc cancels an encode or quits. Press `l` to switch between Indonesian and English. It uses the same ffmpeg settings as the web and desktop apps: pick a video file, choose Lower resolution or Hit a target size, then pick Start. The result is saved beside your source video.
+
+Headless command line works too:
+
+```bash
+python tui.py video.mp4 --height 720
+python tui.py video.mp4 --target-mb 19.9 --preset medium
+```
+
 ## How it works
 
 `ffprobe` reads duration, resolution, fps, and whether audio exists. Resolution mode runs one ffmpeg pass: scale to your chosen height (even numbers, aspect ratio preserved), H.264 with CRF, AAC audio.
@@ -120,6 +131,17 @@ python app.py
 ```
 
 Lalu buka http://127.0.0.1:8765 (di Windows bisa juga dobel klik `start.bat`).
+
+### TUI terminal
+
+Tanpa browser. Jalankan `python tui.py` (atau dobel klik `tui.bat` di Windows). Tombol panah memilih field, panah kiri dan kanan mengganti nilai, Enter mengedit path atau angka, dan Esc membatalkan encode atau keluar. Tekan `l` untuk berganti antara Bahasa Indonesia dan English. Pengaturannya sama dengan aplikasi web dan desktop: pilih file video, tentukan Turunkan resolusi atau Capai ukuran target, lalu pilih Mulai. Hasilnya disimpan di samping file sumbermu.
+
+Mode command line tanpa layar sentuh juga bisa:
+
+```bash
+python tui.py video.mp4 --height 720
+python tui.py video.mp4 --target-mb 19.9 --preset medium
+```
 
 ### Donasi
 
