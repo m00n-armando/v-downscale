@@ -131,10 +131,12 @@
     </div>
     <p class="summary mono" id="summary" aria-live="polite" data-i18n="summaryNone">Belum ada video dipilih.</p>
     <button type="button" class="btn btn-primary btn-big" id="encodeBtn" disabled data-i18n="startDownscale">Mulai downscale</button>
-    <p class="hint hidden" id="webHint" data-i18n="webHint">Pratinjau web ini tidak bisa encoding. Jalankan aplikasi desktop (python app.py atau Downscale.exe) untuk memproses video.</p>
+    <p class="hint hidden" id="webHint" data-i18n="webHint">Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.</p>
     <div id="progressWrap" class="hidden">
       <div class="progress-row"><span id="progressLabel" data-i18n="uploading">Mengunggah file...</span><span class="mono" id="progressPct">0%</span></div>
       <div class="progress" role="progressbar" aria-label="Progres downscale" data-i18n-aria="progressAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+      <p class="progress-eta mono hidden" id="progressEta"></p>
+      <p class="hint slow-hint hidden" id="slowHint"><span data-i18n="slowHintText">Kalau encoding terasa lambat, pakai aplikasi desktop saja.</span> <a href="https://github.com/m00n-armando/v-downscale" target="_blank" rel="noreferrer" data-i18n="slowHintLink">Unduh aplikasi desktop</a></p>
       <button type="button" class="btn btn-ghost" id="cancelBtn" data-i18n="cancel">Batal</button>
     </div>
     <p class="error hidden" id="errorBox" role="alert"></p>

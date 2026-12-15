@@ -52,8 +52,11 @@ const I18N = {
     uploading: "Uploading file...",
     progressAria: "Downscale progress",
     cancel: "Cancel",
+    eta: (v) => "Estimated remaining ~" + v,
     footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
     webHint: "Encoding runs in your browser with ffmpeg.wasm. No file is uploaded, but large videos may take a while.",
+    slowHintText: "If encoding feels slow, use the desktop app instead.",
+    slowHintLink: "Get the desktop app",
     loadingEngine: "Loading the in-browser encoder (about 32 MB, first time only)...",
     wasmFailed: "The in-browser encoder could not finish. Check your connection, then try again.",
     wasmOver: "The result is still over the target after adjusting the bitrate. Try a larger target size.",
@@ -131,8 +134,11 @@ const I18N = {
     uploading: "Mengunggah file...",
     progressAria: "Progres downscale",
     cancel: "Batal",
+    eta: (v) => "Perkiraan sisa waktu ~" + v,
     footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
     webHint: "Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.",
+    slowHintText: "Kalau encoding terasa lambat, pakai aplikasi desktop saja.",
+    slowHintLink: "Unduh aplikasi desktop",
     loadingEngine: "Memuat encoder di browser (sekitar 32 MB, hanya pertama kali)...",
     wasmFailed: "Encoder di browser gagal menyelesaikan. Cek koneksi lalu coba lagi.",
     wasmOver: "Hasilnya masih di atas target setelah bitrate disesuaikan. Coba target ukuran yang lebih besar.",
@@ -178,9 +184,9 @@ const els = {
   sizePresets: [...document.querySelectorAll("#sizePresets button")], customMB: $("customMB"),
   sizeHint: $("sizeHint"),
   crf: $("crf"), crfVal: $("crfVal"), crfHint: $("crfHint"),
-  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"),
+  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), slowHint: $("slowHint"),
   progressWrap: $("progressWrap"), progressLabel: $("progressLabel"),
-  progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"),
+  progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"), progressEta: $("progressEta"),
   cancelBtn: $("cancelBtn"), errorBox: $("errorBox"), result: $("result"),
   resultPreview: $("resultPreview"), rRes: $("rRes"), rSize: $("rSize"), rSave: $("rSave"),
   rTargetRow: $("rTargetRow"), rTarget: $("rTarget"),
@@ -190,6 +196,8 @@ let file = null, meta = null, objectUrl = null, targetH = 720, targetMB = 25, mo
 let jobId = null, pollTimer = null, xhr = null, cancelled = false;
 let webMode = false;
 let jobActive = false, ffInst = null, ffPromise = null;
+let wasmPassKey = "wasm:res:0";
+let etaSamples = [], etaKeyCurrent = null, etaSeconds = null;
 let healthState = { kind: "checking", version: "" };
 const fmtBytes = (n) => {
   if (!n && n !== 0) return "-";
@@ -212,12 +220,73 @@ function showError(msg) {
   els.errorBox.textContent = msg || "";
   els.errorBox.classList.toggle("hidden", !msg);
 }
-function setProgress(pct, label) {
+function fmtEtaDuration(sec) {
+  const total = Math.max(0, Math.round(sec));
+  if (total < 60) return total + "s";
+  const min = Math.floor(total / 60);
+  const rem = total % 60;
+  if (min < 60) return min + "m " + String(rem).padStart(2, "0") + "s";
+  return Math.floor(min / 60) + "h " + String(min % 60).padStart(2, "0") + "m";
+}
+function renderEta() {
+  if (!els.progressEta) return;
+  if (etaSeconds == null || !isFinite(etaSeconds)) {
+    els.progressEta.textContent = "";
+    els.progressEta.classList.add("hidden");
+    return;
+  }
+  els.progressEta.textContent = t().eta(fmtEtaDuration(etaSeconds));
+  els.progressEta.classList.remove("hidden");
+}
+function updateEta(pct, key) {
+  const now = performance.now() / 1000;
+  const p = Math.max(0, Math.min(100, +pct || 0));
+  if (etaKeyCurrent !== key) {
+    etaKeyCurrent = key;
+    etaSamples = [];
+    etaSeconds = null;
+  }
+  const last = etaSamples[etaSamples.length - 1];
+  if (!last || now - last.t >= 0.25 || Math.abs(p - last.p) >= 0.5) etaSamples.push({ t: now, p });
+  while (etaSamples.length > 1 && now - etaSamples[0].t > 30) etaSamples.shift();
+  if (p >= 99.5) {
+    etaSeconds = 0;
+    renderEta();
+    return;
+  }
+  let old = null;
+  for (let i = etaSamples.length - 1; i >= 0; i--) {
+    if (now - etaSamples[i].t >= 3) { old = etaSamples[i]; break; }
+  }
+  if (!old || p <= old.p) {
+    etaSeconds = null;
+    renderEta();
+    return;
+  }
+  const dt = now - old.t;
+  const dp = p - old.p;
+  if (dt < 2.5 || dp < 1) {
+    etaSeconds = null;
+    renderEta();
+    return;
+  }
+  const raw = (100 - p) / (dp / dt);
+  etaSeconds = etaSeconds == null ? raw : etaSeconds * 0.6 + raw * 0.4;
+  renderEta();
+}
+function setProgress(pct, label, opts) {
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   els.progressFill.style.width = p + "%";
   els.progressPct.textContent = p + "%";
   els.progressBar.setAttribute("aria-valuenow", String(p));
   if (label) els.progressLabel.textContent = label;
+  if (opts && opts.eta) updateEta(opts.etaPct != null ? opts.etaPct : p, opts.etaKey || "encode");
+  else {
+    etaSamples = [];
+    etaKeyCurrent = null;
+    etaSeconds = null;
+    renderEta();
+  }
 }
 function renderHealth() {
   const d = t();
@@ -255,6 +324,7 @@ function refreshControls() {
   const valid = mode === "size" ? sizeValid : resValid;
   els.encodeBtn.disabled = !valid || busy;
   els.webHint.classList.toggle("hidden", !webMode);
+  els.slowHint.classList.toggle("hidden", !(webMode && busy));
   if (has && mode === "size") {
     if (file.size <= targetMB * 1000000) {
       els.sizeHint.textContent = d.alreadyUnder;
@@ -318,6 +388,7 @@ function applyLang(save) {
   });
   if (file && !meta) els.mRes.textContent = d.reading;
   renderHealth();
+  renderEta();
   refreshControls();
   if (save) { try { localStorage.setItem("vd-lang", lang); } catch (e) {} }
 }
@@ -402,8 +473,17 @@ async function pollJob() {
     if (!r.ok) throw new Error(d.jobStatusError);
     const j = await r.json();
     if (j.status === "encoding") {
-      const label = j.params && j.params.mode === "size" ? d.statusSize : d.statusRes;
-      setProgress(j.progress, label);
+      const isSize = j.params && j.params.mode === "size";
+      const label = isSize ? d.statusSize : d.statusRes;
+      let etaPct = j.progress;
+      let etaKey = "server:res";
+      if (isSize) {
+        const span = 100 / 3;
+        const attempt = Math.min(2, Math.floor(j.progress / span));
+        etaKey = "server:size:" + attempt;
+        etaPct = Math.min(100, Math.max(0, (j.progress - attempt * span) * 3));
+      }
+      setProgress(j.progress, label, { eta: true, etaKey, etaPct });
       return;
     }
     stopPolling(); els.progressWrap.classList.add("hidden");
@@ -476,7 +556,7 @@ async function encodeInBrowser() {
     if (!ff._progBound) {
       ff._progBound = true;
       ff.on("progress", ({ progress }) => {
-        if (!cancelled) setProgress(Math.round(progress * 100), mode === "size" ? t().statusSize : t().statusRes);
+        if (!cancelled) setProgress(Math.round(progress * 100), mode === "size" ? t().statusSize : t().statusRes, { eta: true, etaKey: wasmPassKey });
       });
     }
     const targetBytes = Math.round(targetMB * 1000000);
@@ -488,6 +568,8 @@ async function encodeInBrowser() {
     const attempts = mode === "size" ? 3 : 1;
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (cancelled) throw new Error("cancelled");
+      wasmPassKey = "wasm:" + mode + ":" + attempt;
+      setProgress(0, mode === "size" ? d.statusSize : d.statusRes, { eta: true, etaKey: wasmPassKey });
       const parts = [];
       if (els.fps.value !== "0") parts.push("fps=" + els.fps.value);
       parts.push("scale=-2:" + usedH, "format=yuv420p");
@@ -564,7 +646,7 @@ els.encodeBtn.addEventListener("click", () => {
       refreshControls(); return;
     }
     jobId = j.id;
-    setProgress(0, mode === "size" ? d.statusSize : d.statusRes);
+    setProgress(0, mode === "size" ? d.statusSize : d.statusRes, { eta: true, etaKey: "server:" + mode + ":0" });
     pollTimer = setInterval(pollJob, 700);
     pollJob();
     refreshControls();
