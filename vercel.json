@@ -22,6 +22,10 @@
       "destination": "/static/saweria-qr.png"
     },
     {
+      "source": "/dana-qr.png",
+      "destination": "/static/dana-qr.png"
+    },
+    {
       "source": "/donate/:path*",
       "destination": "/static/donate/:path*"
     },

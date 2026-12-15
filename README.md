@@ -76,9 +76,9 @@ Everything runs on your machine. Uploaded videos land in a temporary `jobs` fold
 
 V-downscale is free and open source (GPLv3). If it helps you shrink videos without uploading them anywhere, you can support its development:
 
-<p align="center"><img src="assets/saweria-QR.png" alt="Saweria QR code for Arshitama Studio" width="220"></p>
+<p align="center"><img src="assets/saweria-QR.png" alt="Saweria QR code for Arshitama Studio" width="220"> <img src="assets/dana-qr.png" alt="DANA QR code for Arshitama Studio" width="220"></p>
 
-- [Saweria (IDR)](https://saweria.co/ArshitamaStudio): scan the QR code above, or open the link.
+- [Saweria (IDR)](https://saweria.co/ArshitamaStudio): scan the Saweria QR code above, or open the link. You can also scan the DANA QR code.
 - [PayPal (USD)](https://paypal.me/arshitama)
 - [Ko-fi](https://ko-fi.com/G2G11Q9BK2)
 
@@ -123,9 +123,9 @@ Lalu buka http://127.0.0.1:8765 (di Windows bisa juga dobel klik `start.bat`).
 
 V-downscale gratis dan open source (GPLv3). Kalau aplikasi ini membantu memperkecil video tanpa upload ke mana-mana, kamu bisa mendukung pengembangannya:
 
-<p align="center"><img src="assets/saweria-QR.png" alt="Kode QR Saweria Arshitama Studio" width="220"></p>
+<p align="center"><img src="assets/saweria-QR.png" alt="Kode QR Saweria Arshitama Studio" width="220"> <img src="assets/dana-qr.png" alt="Kode QR DANA Arshitama Studio" width="220"></p>
 
-- [Saweria (IDR)](https://saweria.co/ArshitamaStudio): pindai kode QR di atas, atau buka linknya.
+- [Saweria (IDR)](https://saweria.co/ArshitamaStudio): pindai kode QR Saweria di atas, atau buka linknya. Kamu juga bisa memindai kode QR DANA.
 - [PayPal (USD)](https://paypal.me/arshitama)
 - [Ko-fi](https://ko-fi.com/G2G11Q9BK2)
 
