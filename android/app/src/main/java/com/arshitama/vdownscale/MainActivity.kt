@@ -314,8 +314,8 @@ private fun VDownscaleTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val scheme = if (dark) {
         darkColorScheme(
-            primary = Color(0xFFFB923C),
-            onPrimary = Color(0xFF431407),
+            primary = Color(0xFF9A3412),
+            onPrimary = Color.White,
             background = Color(0xFF1C1917),
             onBackground = Color(0xFFF5F5F4),
             surface = Color(0xFF292524),
@@ -497,7 +497,7 @@ private fun VDownscaleApp() {
             )
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("V-downscale", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("V-downscale", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color(0xFF9A3412))
                 Text(APP_VERSION_LABEL, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.weight(1f))

@@ -18,7 +18,7 @@ a,button,label.btn,select,input{cursor:pointer}
 input[type=number]{cursor:text}
 button:disabled{cursor:not-allowed;opacity:.45}
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:22px 20px 6px}
-.wordmark{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.wordmark{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;color:var(--accent)}
 .brand{display:flex;align-items:center;gap:12px}
 .brand-text{min-width:0}
 .brand-logo{width:44px;height:44px;border-radius:8px;display:block;flex:none}
@@ -117,7 +117,7 @@ figure{margin:0}
     --control:#292524; --soft:#1c1917; --control-line:#57534e; --drag-bg:#431407; --disabled:#57534e;
   }
   :focus-visible{outline-color:#fb923c}
-  .frames span{border-color:#fb923c}
+  .frames span{border-color:#9a3412}
   .frames .f3{background:#c2410c}
   .btn-secondary:hover{color:#fdba74}
   .support a{color:#fb923c}
