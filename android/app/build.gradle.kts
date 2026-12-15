@@ -49,3 +49,19 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+tasks.register("renameDebugApk") {
+    val apkDir = layout.buildDirectory.dir("outputs/apk/debug").get().asFile
+    dependsOn("packageDebug")
+    doLast {
+        val srcFile = apkDir.resolve("app-debug.apk")
+        if (srcFile.exists()) {
+            srcFile.renameTo(apkDir.resolve("V-downscale-v1.0.0.apk"))
+        }
+    }
+}
+tasks.configureEach {
+    if (name == "assembleDebug") {
+        finalizedBy("renameDebugApk")
+    }
+}
