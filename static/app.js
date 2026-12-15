@@ -54,8 +54,10 @@ const I18N = {
     cancel: "Cancel", donateBtn: "Donate", donateTitle: "Support this project", close: "Close",
     eta: (v) => "Estimated remaining ~" + v,
     supportText: "Support this project:",
-    footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
+    footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.0.0. © 2026 Arshitama Digital Studio.",
     webHint: "Encoding runs in your browser with ffmpeg.wasm. No file is uploaded, but large videos may take a while.",
+    webFullText: "The web version runs in your browser and is slower. For full speed and large files, use the desktop app: ",
+    webFullLink: "Download the desktop app",
     slowHintText: "If encoding feels slow, use the desktop app instead.",
     slowHintLink: "Get the desktop app",
     loadingEngine: "Loading the in-browser encoder (about 32 MB, first time only)...",
@@ -137,8 +139,10 @@ const I18N = {
     cancel: "Batal", donateBtn: "Donasi", donateTitle: "Dukung proyek ini", close: "Tutup",
     eta: (v) => "Perkiraan sisa waktu ~" + v,
     supportText: "Dukung proyek ini:",
-    footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
+    footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.0.0. © 2026 Arshitama Digital Studio.",
     webHint: "Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.",
+    webFullText: "Versi web berjalan di browser dan lebih lambat. Untuk kecepatan penuh dan file besar, pakai aplikasi desktop: ",
+    webFullLink: "Unduh aplikasi desktop",
     slowHintText: "Kalau encoding terasa lambat, pakai aplikasi desktop saja.",
     slowHintLink: "Unduh aplikasi desktop",
     loadingEngine: "Memuat encoder di browser (sekitar 32 MB, hanya pertama kali)...",
@@ -186,7 +190,7 @@ const els = {
   sizePresets: [...document.querySelectorAll("#sizePresets button")], customMB: $("customMB"),
   sizeHint: $("sizeHint"),
   crf: $("crf"), crfVal: $("crfVal"), crfHint: $("crfHint"),
-  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), slowHint: $("slowHint"),
+  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), webFull: $("webFull"), slowHint: $("slowHint"),
   progressWrap: $("progressWrap"), progressLabel: $("progressLabel"),
   progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"), progressEta: $("progressEta"), donateBtn: $("donateBtn"), donateDialog: $("donateDialog"), donateClose: $("donateClose"),
   cancelBtn: $("cancelBtn"), errorBox: $("errorBox"), result: $("result"),
@@ -326,6 +330,7 @@ function refreshControls() {
   const valid = mode === "size" ? sizeValid : resValid;
   els.encodeBtn.disabled = !valid || busy;
   els.webHint.classList.toggle("hidden", !webMode);
+  els.webFull.classList.toggle("hidden", !webMode);
   els.slowHint.classList.toggle("hidden", !(webMode && busy));
   if (has && mode === "size") {
     if (file.size <= targetMB * 1000000) {

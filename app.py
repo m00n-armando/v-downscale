@@ -30,6 +30,7 @@ def _find_tool(name):
     return shutil.which(name)
 
 
+APP_VERSION = "1.0.0"
 FFMPEG = _find_tool("ffmpeg")
 FFPROBE = _find_tool("ffprobe")
 
@@ -334,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
             if FFMPEG and FFPROBE:
                 r = subprocess.run([FFMPEG, "-version"], capture_output=True, text=True)
                 meta["ffmpeg"] = r.stdout.splitlines()[0] if r.stdout else "ffmpeg"
-            return self.send_json(200, {"ffmpeg_ok": bool(FFMPEG and FFPROBE), **meta})
+            return self.send_json(200, {"ffmpeg_ok": bool(FFMPEG and FFPROBE), "app_version": APP_VERSION, **meta})
         m = re.fullmatch(r"/api/jobs/([0-9a-f]+)", path)
         if m:
             job = jobs.get(m.group(1))
