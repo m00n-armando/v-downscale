@@ -53,6 +53,7 @@ const I18N = {
     progressAria: "Downscale progress",
     cancel: "Cancel",
     footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
+    webHint: "This web preview cannot encode. Run the desktop app (python app.py or Downscale.exe) to process videos.",
     alreadyUnder: "The original file is already under this target, so it does not need shrinking.",
     estBitrate: (n) => "Estimated video bitrate about " + n + " kbps. Resolution adapts to that bitrate automatically.",
     sizeAuto: "Resolution adapts automatically to the duration and the target size.",
@@ -128,6 +129,7 @@ const I18N = {
     progressAria: "Progres downscale",
     cancel: "Batal",
     footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
+    webHint: "Pratinjau web ini tidak bisa encoding. Jalankan aplikasi desktop (python app.py atau Downscale.exe) untuk memproses video.",
     alreadyUnder: "File asli sudah di bawah target ini, jadi tidak perlu diperkecil.",
     estBitrate: (n) => "Estimasi bitrate video sekitar " + n + " kbps. Resolusi menyesuaikan bitrate itu secara otomatis.",
     sizeAuto: "Resolusi menyesuaikan otomatis dengan durasi dan ukuran target.",
@@ -170,7 +172,7 @@ const els = {
   sizePresets: [...document.querySelectorAll("#sizePresets button")], customMB: $("customMB"),
   sizeHint: $("sizeHint"),
   crf: $("crf"), crfVal: $("crfVal"), crfHint: $("crfHint"),
-  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"),
+  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"),
   progressWrap: $("progressWrap"), progressLabel: $("progressLabel"),
   progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"),
   cancelBtn: $("cancelBtn"), errorBox: $("errorBox"), result: $("result"),
@@ -245,6 +247,7 @@ function refreshControls() {
     file && file.size > targetMB * 1000000;
   const valid = mode === "size" ? sizeValid : resValid;
   els.encodeBtn.disabled = !valid || busy || webMode;
+  els.webHint.classList.toggle("hidden", !webMode);
   if (has && mode === "size") {
     if (file.size <= targetMB * 1000000) {
       els.sizeHint.textContent = d.alreadyUnder;
