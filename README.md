@@ -79,6 +79,7 @@ V-downscale is free and open source (GPLv3). If it helps you shrink videos witho
 <p align="center"><img src="assets/saweria-QR.png" alt="Saweria QR code for Arshitama Studio" width="220"> <img src="assets/dana-qr.png" alt="DANA QR code for Arshitama Studio" width="220"></p>
 
 - [Saweria (IDR)](https://saweria.co/ArshitamaStudio): scan the Saweria QR code above, or open the link. You can also scan the DANA QR code.
+- **Feedback:** [arshitama.studio@gmail.com](mailto:arshitama.studio@gmail.com) or WhatsApp: [wa.me/6288231650450](https://wa.me/6288231650450)
 - [PayPal (USD)](https://paypal.me/arshitama)
 - [Ko-fi](https://ko-fi.com/G2G11Q9BK2)
 - [DANA](https://m.dana.id/n/link/minta?full_url=https://qr.dana.id/v1/281012012020081361332203): scan the DANA QR above, or open the link
@@ -130,6 +131,7 @@ V-downscale gratis dan open source (GPLv3). Kalau aplikasi ini membantu memperke
 - [PayPal (USD)](https://paypal.me/arshitama)
 - [Ko-fi](https://ko-fi.com/G2G11Q9BK2)
 - [DANA](https://m.dana.id/n/link/minta?full_url=https://qr.dana.id/v1/281012012020081361332203): pindai QR DANA di atas, atau buka linknya
+- **Saran dan masukan:** [arshitama.studio@gmail.com](mailto:arshitama.studio@gmail.com) atau WhatsApp: [wa.me/6288231650450](https://wa.me/6288231650450)
 
 Terima kasih.
 
