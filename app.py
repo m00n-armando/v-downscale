@@ -21,6 +21,9 @@ PORT = 8765
 ALLOWED_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PRESETS = {"ultrafast", "superfast", "veryfast", "fast", "medium"}
 SPEED_VALUES = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 4.0)
+# ffmpeg/ffprobe are console apps: without this, every spawn from the
+# windowed exe (console=False) allocates a visible terminal window.
+NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0
 
 
 def out_fps_for(fps_opt, speed, src_fps):
@@ -113,7 +116,7 @@ def ffprobe_meta(path):
     out = subprocess.run(
         [FFPROBE, "-v", "quiet", "-print_format", "json",
          "-show_format", "-show_streams", str(path)],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, timeout=60, creationflags=NO_WINDOW,
     )
     if out.returncode != 0:
         raise RuntimeError("ffprobe could not read the file. It may be damaged or not a video.")
@@ -194,7 +197,7 @@ def encode_once(job, height, video_kbps=None, base=0.0, span=100.0):
             "-progress", "pipe:1", "-nostats", str(job.output_path)]
     duration = (job.meta.get("duration") or 0) / speed
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, bufsize=1)
+                            text=True, bufsize=1, creationflags=NO_WINDOW)
     job.proc = proc
 
     def read_progress():
@@ -371,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             meta = {}
             if FFMPEG and FFPROBE:
-                r = subprocess.run([FFMPEG, "-version"], capture_output=True, text=True)
+                r = subprocess.run([FFMPEG, "-version"], capture_output=True, text=True, creationflags=NO_WINDOW)
                 meta["ffmpeg"] = r.stdout.splitlines()[0] if r.stdout else "ffmpeg"
             return self.send_json(200, {"ffmpeg_ok": bool(FFMPEG and FFPROBE), "app_version": APP_VERSION, **meta})
         m = re.fullmatch(r"/api/jobs/([0-9a-f]+)", path)
@@ -506,6 +509,9 @@ def main():
     if not no_open and not force_browser:
         try:
             import webview
+            # WebView2 silently cancels <a download> clicks unless this is on;
+            # with it, the click opens pywebview's native Save dialog instead.
+            webview.settings["ALLOW_DOWNLOADS"] = True
             window = webview.create_window(
                 f"V-downscale v{APP_VERSION}",
                 url=url,
