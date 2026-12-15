@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downscale, shrink videos</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <p class="wordmark">Downscale</p>
+    <p class="sub">Shrink a video's resolution. The file never leaves this computer.</p>
+  </div>
+  <p class="health" id="health" role="status">Checking ffmpeg...</p>
+</header>
+<main class="layout">
+  <section class="panel preview-panel" aria-labelledby="previewHeading">
+    <h2 id="previewHeading" class="panel-title">Video</h2>
+    <div id="dropzone" class="dropzone">
+      <div id="emptyState" class="empty">
+        <div class="frames" aria-hidden="true"><span class="f1"></span><span class="f2"></span><span class="f3"></span></div>
+        <p class="empty-title">No video yet</p>
+        <p class="empty-text">Drag a video file here, or pick one from your computer.</p>
+        <label class="btn btn-secondary" for="fileInput">Choose video</label>
+      </div>
+      <figure id="fileStage" class="hidden">
+        <video id="preview" controls playsinline></video>
+        <figcaption class="meta-grid">
+          <div><dt>File name</dt><dd id="mName" class="mono">-</dd></div>
+          <div><dt>Original</dt><dd id="mRes" class="mono">-</dd></div>
+          <div><dt>Duration</dt><dd id="mDur" class="mono">-</dd></div>
+          <div><dt>Original size</dt><dd id="mSize" class="mono">-</dd></div>
+        </figcaption>
+      </figure>
+    </div>
+    <input type="file" id="fileInput" accept="video/*,.mkv,.avi,.mov,.m4v" class="visually-hidden">
+    <div class="row-actions hidden" id="fileActions">
+      <label class="btn btn-secondary" for="fileInput">Replace video</label>
+      <button type="button" class="btn btn-ghost" id="clearBtn">Remove</button>
+    </div>
+    <div id="result" class="result hidden" aria-live="polite">
+      <h3 class="result-title">Downscale result</h3>
+      <video id="resultPreview" controls playsinline></video>
+      <dl class="meta-grid">
+        <div><dt>Result resolution</dt><dd id="rRes" class="mono">-</dd></div>
+        <div><dt>Result size</dt><dd id="rSize" class="mono">-</dd></div>
+        <div><dt>Smaller by</dt><dd id="rSave" class="mono">-</dd></div>
+        <div id="rTargetRow" class="hidden"><dt>Target size</dt><dd id="rTarget" class="mono">-</dd></div>
+      </dl>
+      <div class="row-actions">
+        <a class="btn btn-primary" id="downloadBtn" href="#" download>Download result</a>
+        <button type="button" class="btn btn-secondary" id="againBtn">Downscale another video</button>
+      </div>
+    </div>
+  </section>
+  <section class="panel settings" aria-labelledby="settingsHeading">
+    <h2 id="settingsHeading" class="panel-title">Settings</h2>
+    <div class="field">
+      <span class="label" id="modeLabel">How to shrink</span>
+      <div class="presets mode-toggle" role="group" aria-labelledby="modeLabel">
+        <button type="button" id="modeRes" aria-pressed="true">Lower resolution</button>
+        <button type="button" id="modeSize" aria-pressed="false">Hit a target size</button>
+      </div>
+    </div>
+    <div class="field" id="heightField">
+      <span class="label" id="presetLabel">Target height</span>
+      <div class="presets" role="group" aria-labelledby="presetLabel" id="presets">
+        <button type="button" data-h="1080">1080p</button>
+        <button type="button" data-h="720">720p</button>
+        <button type="button" data-h="480">480p</button>
+        <button type="button" data-h="360">360p</button>
+      </div>
+      <div class="custom-height">
+        <label for="customH">Or a custom height (px)</label>
+        <input type="number" id="customH" min="120" max="4320" step="2" inputmode="decimal" placeholder="720">
+      </div>
+      <p class="hint" id="targetHint">Pick a video first to see which presets are enabled.</p>
+    </div>
+    <div class="field hidden" id="sizeField">
+      <span class="label" id="sizeLabel">Maximum file size</span>
+      <div class="presets" role="group" aria-labelledby="sizeLabel" id="sizePresets">
+        <button type="button" data-mb="8">8 MB</button>
+        <button type="button" data-mb="19.9">19.9 MB</button>
+        <button type="button" data-mb="25" aria-pressed="true">25 MB</button>
+        <button type="button" data-mb="50">50 MB</button>
+        <button type="button" data-mb="100">100 MB</button>
+      </div>
+      <div class="custom-height">
+        <label for="customMB">Or a custom size (MB)</label>
+        <input type="number" id="customMB" min="0.5" max="8192" step="0.5" inputmode="decimal" placeholder="25">
+      </div>
+      <p class="hint" id="sizeHint">Pick a video first, then choose a maximum size.</p>
+    </div>
+    <div class="field" id="crfField">
+      <label for="crf">Quality <span class="mono" id="crfVal">23</span></label>
+      <input type="range" id="crf" min="16" max="34" step="1" value="23">
+      <p class="hint" id="crfHint">CRF 23, balanced between file size and detail. Lower numbers mean a larger, sharper file.</p>
+    </div>
+    <div class="field two-col">
+      <div>
+        <label for="speed">Encode speed</label>
+        <select id="speed">
+          <option value="ultrafast">Fastest, larger result</option>
+          <option value="superfast">Fast</option>
+          <option value="fast" selected>Balanced (fast)</option>
+          <option value="medium">Slow, smaller result</option>
+        </select>
+      </div>
+      <div>
+        <label for="fps">Frame rate</label>
+        <select id="fps">
+          <option value="0" selected>Same as original</option>
+          <option value="30">At most 30 fps</option>
+          <option value="24">At most 24 fps</option>
+          <option value="60">At most 60 fps</option>
+        </select>
+      </div>
+    </div>
+    <p class="summary mono" id="summary" aria-live="polite">No video selected yet.</p>
+    <button type="button" class="btn btn-primary btn-big" id="encodeBtn" disabled>Start downscale</button>
+    <div id="progressWrap" class="hidden">
+      <div class="progress-row"><span id="progressLabel">Uploading file...</span><span class="mono" id="progressPct">0%</span></div>
+      <div class="progress" role="progressbar" aria-label="Downscale progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+      <button type="button" class="btn btn-ghost" id="cancelBtn">Cancel</button>
+    </div>
+    <p class="error hidden" id="errorBox" role="alert"></p>
+  </section>
+</main>
+<footer class="foot"><p>Processing stays local on 127.0.0.1. Output is always mp4 (H.264 + AAC).</p></footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

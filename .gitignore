@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+jobs/
+build/
+dist/
+Downscale.exe
+*.spec
+.DS_Store
+anti-slop/
+.venv/
+venv/

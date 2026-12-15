@@ -1,0 +1,112 @@
+<p align="center">
+  <img src="assets/logo.png" alt="V-downscale logo" width="180">
+</p>
+
+<h1 align="center">V-downscale</h1>
+
+<p align="center">
+  Shrink videos locally: lower the resolution, or hit a target file size.<br>
+  Your files never leave your machine.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/m00n-armando/v-downscale?style=flat-square" alt="License: GPLv3"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
+  <img src="https://img.shields.io/badge/Runs-100%25%20local-brightgreen?style=flat-square" alt="Runs 100% local">
+  <img src="https://img.shields.io/badge/Powered%20by-ffmpeg-orange?style=flat-square" alt="Powered by ffmpeg">
+</p>
+
+V-downscale is a tiny local web app that makes videos smaller. Drop a video in, pick how much smaller it should get, and download the result. Everything runs on your own computer through a local server on `127.0.0.1:8765`: no uploads, no accounts, no waiting on someone else's server.
+
+## Features
+
+- **Lower resolution**: presets 1080p, 720p, 480p, 360p, or any custom height, with a CRF quality slider (16 to 34).
+- **Hit a target size**: presets 8, 19.9, 25, 50, 100 MB, or any custom size. The app picks a bitrate and resolution automatically and re-encodes until the output fits under your cap.
+- **Local only**: files are processed by ffmpeg on your machine and are never uploaded anywhere.
+- **System theme**: light or dark, following your OS setting automatically.
+- **Self closing**: when you close the last browser page, the app exits by itself.
+- **Speed and fps control**: ultrafast to medium encode presets, keep the original fps or cap at 24, 30, or 60.
+- Output is always MP4 (H.264 + AAC, faststart) for maximum compatibility.
+
+## Quick start
+
+### Windows (easiest)
+
+1. Download `Downscale.exe` from the [Releases](https://github.com/m00n-armando/v-downscale/releases) page.
+2. Install ffmpeg and make sure `ffmpeg` and `ffprobe` are on your PATH (for example `winget install Gyan.FFmpeg`), or place `ffmpeg.exe` and `ffprobe.exe` next to the exe.
+3. Double click the exe. Your browser opens the app. Close the browser page to stop the app.
+
+### From source (any OS)
+
+```bash
+git clone https://github.com/m00n-armando/v-downscale.git
+cd v-downscale
+python app.py
+```
+
+On Windows you can also double click `start.bat`. Then open http://127.0.0.1:8765.
+
+## Requirements
+
+- Python 3.10 or newer (only when running from source; the exe bundles Python).
+- ffmpeg and ffprobe on your PATH (or beside the exe on Windows).
+- No pip installs: the server uses only the Python standard library.
+
+## How to use
+
+1. Drag a video onto the page, or click **Choose video**. Supported inputs: mp4, mov, mkv, webm, avi, m4v.
+2. Pick a mode:
+   - **Lower resolution** when picture size is what matters. Heights at or above your source resolution are disabled automatically.
+   - **Hit a target size** when file size is what matters, for example staying under a 19.9 MB or 8 MB limit.
+3. Optional: adjust encode speed and fps.
+4. Click **Start downscale**, watch the progress bar, then click **Download result**.
+
+## How it works
+
+`ffprobe` reads duration, resolution, fps, and whether audio exists. Resolution mode runs one ffmpeg pass: scale to your chosen height (even numbers, aspect ratio preserved), H.264 with CRF, AAC audio.
+
+Size mode computes a bitrate budget from your target size and the duration, picks a resolution from a ladder (2160 down to 144), encodes, then checks the output size. If it is over the cap, it lowers the bitrate (and the resolution when needed) and tries again, up to 3 attempts. If it lands far under the target, it raises the bitrate so you get the most quality your cap allows.
+
+## Privacy
+
+Everything runs on your machine. Uploaded videos land in a temporary `jobs` folder next to the app, download links serve the finished file, and jobs are wiped when the app restarts or when you delete them.
+
+## License
+
+GPLv3. See [LICENSE](LICENSE).
+
+Copyright (C) 2026 Arshitama Digital Studio.
+
+---
+
+## Bahasa Indonesia
+
+V-downscale adalah aplikasi web lokal kecil untuk memperkecil ukuran video. Semua proses berjalan di komputermu sendiri lewat ffmpeg, tanpa upload ke server mana pun.
+
+### Fitur
+
+- **Lower resolution**: preset 1080p, 720p, 480p, 360p, atau tinggi custom, dengan slider kualitas CRF (16 sampai 34).
+- **Hit a target size**: preset 8, 19.9, 25, 50, 100 MB, atau ukuran custom. Aplikasi memilih bitrate dan resolusi otomatis, lalu encode ulang sampai hasil muat di bawah batas yang kamu tentukan. Aman buat kebutuhan seperti limit 19.9 MB.
+- **100% lokal**: video tidak pernah meninggalkan mesinmu.
+- **Tema mengikuti sistem**: terang atau gelap mengikuti pengaturan OS.
+- **Tutup sendiri**: tutup halaman browser terakhir, aplikasi ikut berhenti.
+- Hasil selalu MP4 (H.264 + AAC, faststart).
+
+### Cara jalan
+
+**Windows (paling gampang):** unduh `Downscale.exe` dari halaman Releases, pastikan ffmpeg terinstall dan ada di PATH (misalnya `winget install Gyan.FFmpeg`) atau taruh `ffmpeg.exe` dan `ffprobe.exe` di samping exe, lalu dobel klik exe-nya. Browser akan terbuka otomatis.
+
+**Dari source:** butuh Python 3.10+ dan ffmpeg, tanpa install pip apa pun.
+
+```bash
+git clone https://github.com/m00n-armando/v-downscale.git
+cd v-downscale
+python app.py
+```
+
+Lalu buka http://127.0.0.1:8765 (di Windows bisa juga dobel klik `start.bat`).
+
+### Lisensi
+
+GPLv3, lihat [LICENSE](LICENSE). Copyright (C) 2026 Arshitama Digital Studio.
