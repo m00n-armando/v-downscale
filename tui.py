@@ -17,12 +17,46 @@ import threading
 import time
 from pathlib import Path
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 ALLOWED_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PRESET_NAMES = ["ultrafast", "superfast", "veryfast", "fast", "medium"]
 HEIGHT_PRESETS = [1080, 720, 480, 360]
 SIZE_PRESETS = [8.0, 19.9, 25.0, 50.0, 100.0]
 LADDER = [2160, 1440, 1080, 720, 480, 360, 270, 180, 144]
+SPEED_VALUES = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 4.0)
+
+
+def out_fps_for(fps_opt, speed, src_fps):
+    base = fps_opt or (int(round(src_fps)) if src_fps else 30) or 30
+    if speed < 1:
+        src = int(round(src_fps)) if src_fps else base
+        return max(base, min(240, int(round(src / speed))))
+    return base
+
+
+def build_vf(height, fps_opt, speed, src_fps):
+    scale = f"scale=-2:{height}"
+    if speed == 1:
+        pre = f"fps={fps_opt}," if fps_opt else ""
+        return f"{pre}{scale},format=yuv420p"
+    if speed < 1:
+        interp = out_fps_for(fps_opt, speed, src_fps)
+        return (f"{scale},setpts=PTS/{speed},"
+                f"minterpolate=fps={interp}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,format=yuv420p")
+    return f"{scale},setpts=PTS/{speed},fps={out_fps_for(fps_opt, speed, src_fps)},format=yuv420p"
+
+
+def atempo_chain(speed):
+    parts = []
+    rem = float(speed)
+    while rem > 2.0:
+        parts.append(2.0)
+        rem /= 2.0
+    while rem < 0.5:
+        parts.append(0.5)
+        rem /= 0.5
+    parts.append(round(rem, 4))
+    return ",".join(f"atempo={p:g}" for p in parts)
 WIN = sys.platform == "win32"
 HERE = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 
@@ -66,6 +100,7 @@ STR = {
         "speed": "Kecepatan encode",
         "fps": "Frame rate",
         "fpsSource": "Ikuti sumber",
+        "playback": "Kecepatan putar",
         "start": "Mulai downscale",
         "hint": "Panah atas/bawah: pilih. Panah kiri/kanan: ubah. Enter: edit atau mulai. L: bahasa. Esc: keluar.",
         "sourceNone": "Belum ada video dipilih.",
@@ -108,6 +143,7 @@ STR = {
         "speed": "Encode speed",
         "fps": "Frame rate",
         "fpsSource": "Source",
+        "playback": "Playback speed",
         "start": "Start downscale",
         "hint": "Up/down: select. Left/right: change. Enter: edit or start. L: language. Esc: quit.",
         "sourceNone": "No video selected yet.",
@@ -211,10 +247,9 @@ def probe(video):
             "size": size, "has_audio": has_audio, "codec": kv.get("codec_name", "")}
 
 
-def encode_once(src, out, meta, height, preset, crf=23, video_kbps=None, fps=0,
+def encode_once(src, out, meta, height, preset, crf=23, video_kbps=None, fps=0, speed=1.0,
                 on_progress=None, cancel=None):
-    fps_part = f"fps={fps}," if fps else ""
-    vf = f"{fps_part}scale=-2:{height},format=yuv420p"
+    vf = build_vf(height, fps, speed, meta.get("fps") or 0)
     cmd = [tool("ffmpeg"), "-hide_banner", "-y", "-i", str(src),
            "-vf", vf, "-c:v", "libx264", "-preset", preset]
     if video_kbps:
@@ -223,12 +258,14 @@ def encode_once(src, out, meta, height, preset, crf=23, video_kbps=None, fps=0,
     else:
         cmd += ["-crf", str(crf)]
     if meta.get("has_audio"):
+        if speed != 1:
+            cmd += ["-af", atempo_chain(speed)]
         cmd += ["-c:a", "aac", "-b:a", "128k"]
     else:
         cmd += ["-an"]
     cmd += ["-movflags", "+faststart", "-progress", "pipe:1", "-nostats",
             "-loglevel", "error", str(out)]
-    duration = meta.get("duration") or 0
+    duration = (meta.get("duration") or 0) / speed
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True, bufsize=1)
     err_tail = []
@@ -291,12 +328,13 @@ def run_encode(src, meta, settings, on_progress, cancel, lang="en"):
     tmp = src.parent / (dst.stem + ".tmp.mp4")
     preset = settings["preset"]
     fps = settings["fps"]
+    speed = settings.get("speed", 1.0)
     if settings["mode"] == "res":
         height = settings["height"]
         if height >= meta["height"]:
             raise ValueError(strings["errHeight"].format(h=meta["height"]))
         ok, err = encode_once(src, tmp, meta, height, preset, crf=settings["crf"],
-                              fps=fps, on_progress=on_progress, cancel=cancel)
+                              fps=fps, speed=speed, on_progress=on_progress, cancel=cancel)
         if cancel is not None and cancel.is_set():
             tmp.unlink(missing_ok=True)
             raise Cancelled()
@@ -310,9 +348,9 @@ def run_encode(src, meta, settings, on_progress, cancel, lang="en"):
         raise ValueError(strings["durationErr"])
     if meta["size"] <= target_bytes:
         raise ValueError(strings["alreadyUnder"].format(s=f"{meta['size'] / 1_000_000:.1f}", t=fmt_mb(target_mb)))
-    fps_src = fps or meta.get("fps") or 30
+    fps_src = out_fps_for(fps, speed, meta.get("fps") or 0)
     audio_kbps = 128 if meta.get("has_audio") else 0
-    video_kbps = max(30, int(target_bytes * 8 * 0.94 / duration / 1000) - audio_kbps)
+    video_kbps = max(30, int(target_bytes * 8 * 0.94 / (duration / speed) / 1000) - audio_kbps)
     src_w, src_h = meta["width"], meta["height"]
     rungs = [h for h in LADDER if h <= src_h] or [src_h]
 
@@ -330,7 +368,7 @@ def run_encode(src, meta, settings, on_progress, cancel, lang="en"):
         def mapped(p, base=i * 100 / attempts, span=100 / attempts):
             on_progress(base + p / 100 * span)
         ok, err = encode_once(src, tmp, meta, height, preset, video_kbps=video_kbps,
-                              fps=fps, on_progress=mapped, cancel=cancel)
+                              fps=fps, speed=speed, on_progress=mapped, cancel=cancel)
         if cancel is not None and cancel.is_set():
             tmp.unlink(missing_ok=True)
             raise Cancelled()
@@ -382,7 +420,7 @@ def cli_encode(args):
         return 1
     settings = {"mode": "size" if args.target_mb is not None else "res",
                 "height": args.height or 720, "crf": args.crf,
-                "target_mb": args.target_mb, "preset": args.preset, "fps": args.fps}
+                "target_mb": args.target_mb, "preset": args.preset, "fps": args.fps, "speed": args.speed}
     t0 = time.time()
 
     def prog(p):
@@ -507,6 +545,7 @@ class App:
         self.custom_mb = ""
         self.speed_idx = 3
         self.fps_idx = 0
+        self.playback_idx = 3
         self.error = ""
         self.result = None
         self.prog = 0.0
@@ -530,7 +569,7 @@ class App:
             names.append("size")
             if self.size_idx == len(SIZE_PRESETS):
                 names.append("custom_mb")
-        names += ["speed", "fps", "start"]
+        names += ["speed", "fps", "playback", "start"]
         return names
 
     def target_height(self):
@@ -553,7 +592,7 @@ class App:
         fps_values = [0, 24, 30, 60]
         return {"mode": self.mode, "height": self.target_height(), "crf": self.crf,
                 "target_mb": self.target_mb(), "preset": PRESET_NAMES[self.speed_idx],
-                "fps": fps_values[self.fps_idx]}
+                "fps": fps_values[self.fps_idx], "speed": SPEED_VALUES[self.playback_idx]}
 
     def can_start(self):
         if not self.meta:
@@ -604,6 +643,8 @@ class App:
             self.speed_idx = max(0, min(len(PRESET_NAMES) - 1, self.speed_idx + direction))
         elif field == "fps":
             self.fps_idx = max(0, min(3, self.fps_idx + direction))
+        elif field == "playback":
+            self.playback_idx = max(0, min(len(SPEED_VALUES) - 1, self.playback_idx + direction))
 
     def commit_edit(self):
         field = self.edit_field
@@ -780,6 +821,7 @@ class App:
             lines.append(self.field_line("speed", self.t("speed") + ":", f"< {PRESET_NAMES[self.speed_idx]} >"))
             fps_label = self.t("fpsSource") if self.fps_idx == 0 else str([0, 24, 30, 60][self.fps_idx])
             lines.append(self.field_line("fps", self.t("fps") + ":", f"< {fps_label} >"))
+            lines.append(self.field_line("playback", self.t("playback") + ":", f"< {SPEED_VALUES[self.playback_idx]}x >"))
             start_text = self.t("start")
             if self.fields()[self.sel] == "start":
                 lines.append(REV + f"> {start_text}" + RESET)
@@ -788,7 +830,7 @@ class App:
             else:
                 lines.append(DIM + f"> {start_text}" + RESET)
             lines.append("")
-            lines.append(DIM + self.summary() + RESET)
+            lines.append(DIM + self.summary() + (f"  {SPEED_VALUES[self.playback_idx]}x" if SPEED_VALUES[self.playback_idx] != 1 else "") + RESET)
             if self.edit_field:
                 lines.append(DIM + self.t("editHint") + RESET)
         if self.error and self.state == "settings":
@@ -885,6 +927,7 @@ def main():
     parser.add_argument("--crf", type=int, default=23, help="Quality for resolution mode, 0-51 (default 23)")
     parser.add_argument("--preset", default="fast", choices=PRESET_NAMES, help="Encode speed preset (default fast)")
     parser.add_argument("--fps", type=int, default=0, choices=[0, 24, 30, 60], help="Output fps, 0 keeps the source (default 0)")
+    parser.add_argument("--speed", type=float, default=1.0, choices=list(SPEED_VALUES), help="Playback speed, 0.25 to 4 (default 1)")
     args = parser.parse_args()
     if args.video:
         return cli_encode(args)

@@ -19,6 +19,40 @@ JOBS_DIR = APP_DIR / "jobs"
 PORT = 8765
 ALLOWED_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PRESETS = {"ultrafast", "superfast", "veryfast", "fast", "medium"}
+SPEED_VALUES = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 4.0)
+
+
+def out_fps_for(fps_opt, speed, src_fps):
+    base = fps_opt or (int(round(src_fps)) if src_fps else 30) or 30
+    if speed < 1:
+        src = int(round(src_fps)) if src_fps else base
+        return max(base, min(240, int(round(src / speed))))
+    return base
+
+
+def build_vf(height, fps_opt, speed, src_fps):
+    scale = f"scale=-2:{height}"
+    if speed == 1:
+        pre = f"fps={fps_opt}," if fps_opt else ""
+        return f"{pre}{scale},format=yuv420p"
+    if speed < 1:
+        interp = out_fps_for(fps_opt, speed, src_fps)
+        return (f"{scale},setpts=PTS/{speed},"
+                f"minterpolate=fps={interp}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,format=yuv420p")
+    return f"{scale},setpts=PTS/{speed},fps={out_fps_for(fps_opt, speed, src_fps)},format=yuv420p"
+
+
+def atempo_chain(speed):
+    parts = []
+    rem = float(speed)
+    while rem > 2.0:
+        parts.append(2.0)
+        rem /= 2.0
+    while rem < 0.5:
+        parts.append(0.5)
+        rem /= 0.5
+    parts.append(round(rem, 4))
+    return ",".join(f"atempo={p:g}" for p in parts)
 
 
 def _find_tool(name):
@@ -30,7 +64,7 @@ def _find_tool(name):
     return shutil.which(name)
 
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 FFMPEG = _find_tool("ffmpeg")
 FFPROBE = _find_tool("ffprobe")
 
@@ -144,8 +178,8 @@ class Job:
 
 def encode_once(job, height, video_kbps=None, base=0.0, span=100.0):
     p = job.params
-    fps_part = f"fps={p['fps']}," if p["fps"] else ""
-    vf = f"{fps_part}scale=-2:{height},format=yuv420p"
+    speed = p.get("speed", 1.0)
+    vf = build_vf(height, p["fps"], speed, job.meta.get("fps") or 0)
     cmd = [FFMPEG, "-hide_banner", "-y", "-i", str(job.input_path),
            "-vf", vf, "-c:v", "libx264", "-preset", p["preset"]]
     if video_kbps:
@@ -153,9 +187,11 @@ def encode_once(job, height, video_kbps=None, base=0.0, span=100.0):
                 "-bufsize", f"{video_kbps * 2}k"]
     else:
         cmd += ["-crf", str(p["crf"])]
+    if speed != 1:
+        cmd += ["-af", atempo_chain(speed)]
     cmd += ["-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
             "-progress", "pipe:1", "-nostats", str(job.output_path)]
-    duration = job.meta.get("duration") or 0
+    duration = (job.meta.get("duration") or 0) / speed
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True, bufsize=1)
     job.proc = proc
@@ -216,9 +252,10 @@ def run_size_job(job):
         job.error = (f"The original file ({job.input_size / 1_000_000:.1f} MB) is already under the "
                      f"{fmt_mb(p['target_mb'])} MB target, so it does not need shrinking.")
         return
-    fps_src = p["fps"] or job.meta.get("fps") or 30
+    speed = p.get("speed", 1.0)
+    fps_src = out_fps_for(p["fps"], speed, job.meta.get("fps") or 0)
     audio_kbps = 128 if job.meta.get("has_audio") else 0
-    video_kbps = max(30, int(target_bytes * 8 * 0.94 / duration / 1000) - audio_kbps)
+    video_kbps = max(30, int(target_bytes * 8 * 0.94 / (duration / speed) / 1000) - audio_kbps)
     src_w, src_h = job.meta["width"], job.meta["height"]
     ladder = [2160, 1440, 1080, 720, 480, 360, 270, 180, 144]
     rungs = [h for h in ladder if h <= src_h] or [src_h]
@@ -400,6 +437,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             height = int(q.get("height", "720")); crf = int(q.get("crf", "23"))
             fps = int(q.get("fps", "0")); preset = q.get("preset", "fast")
+            speed = float(q.get("speed", "1"))
             mode = q.get("mode", "res")
             target_mb = float(q.get("target_mb", "25"))
         except ValueError:
@@ -408,7 +446,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "Unknown mode."})
         if mode == "size" and not (0.5 <= target_mb <= 8192):
             return self.send_json(400, {"error": "Target size is outside the allowed range."})
-        if not (120 <= height <= 4320 and 0 <= crf <= 51 and preset in PRESETS and fps in (0, 24, 30, 60)):
+        if not (120 <= height <= 4320 and 0 <= crf <= 51 and preset in PRESETS and fps in (0, 24, 30, 60) and speed in SPEED_VALUES):
             return self.send_json(400, {"error": "Settings are outside the allowed range."})
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0:
@@ -416,7 +454,7 @@ class Handler(BaseHTTPRequestHandler):
         jid = uuid.uuid4().hex[:16]
         jobdir = JOBS_DIR / jid; jobdir.mkdir(parents=True, exist_ok=True)
         params = {"ext": ext, "height": height, "crf": crf, "preset": preset, "fps": fps,
-                  "mode": mode, "target_mb": target_mb if mode == "size" else None}
+                  "mode": mode, "target_mb": target_mb if mode == "size" else None, "speed": speed}
         job = Job(jid, name, {}, params)
         remaining = length
         with open(job.input_path, "wb") as fh:

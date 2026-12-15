@@ -12,8 +12,8 @@ android {
         applicationId = "com.arshitama.vdownscale"
         minSdk = 26
         targetSdk = 35
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
     }
 
     buildTypes {
@@ -56,7 +56,7 @@ tasks.register("renameDebugApk") {
     doLast {
         val srcFile = apkDir.resolve("app-debug.apk")
         if (srcFile.exists()) {
-            srcFile.renameTo(apkDir.resolve("V-downscale-v1.0.0.apk"))
+            srcFile.renameTo(apkDir.resolve("V-downscale-v1.1.0.apk"))
         }
     }
 }

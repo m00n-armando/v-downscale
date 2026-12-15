@@ -154,10 +154,19 @@ object Transcoder {
         return bps.toLong().coerceAtLeast(200_000L)
     }
 
-    fun pickHeight(info: SourceInfo, videoBps: Long): Int {
+    fun outFpsFor(info: SourceInfo, fpsOption: Int, speed: Float): Int {
+        val base = if (fpsOption > 0) fpsOption else info.frameRate.coerceAtLeast(1)
+        return if (speed < 1f) {
+            maxOf(base, minOf(240, (base / speed).roundToInt()))
+        } else {
+            base.coerceIn(1, 240)
+        }
+    }
+
+    fun pickHeight(info: SourceInfo, videoBps: Long, fpsValue: Int): Int {
         val srcH = info.displayHeight.coerceAtLeast(16)
         val srcW = info.displayWidth.coerceAtLeast(16)
-        val fps = info.frameRate.coerceAtLeast(1).toDouble()
+        val fps = fpsValue.coerceAtLeast(1).toDouble()
         val pixels = srcW.toDouble() * srcH.toDouble() * fps
         for (h in ladder) {
             if (h > srcH) continue
@@ -182,6 +191,7 @@ object Transcoder {
         targetHeight: Int,
         quality: Int,
         fpsOption: Int,
+        speed: Float,
         targetMb: Double,
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit
@@ -191,12 +201,14 @@ object Transcoder {
             val targetBytes = (targetMb * 1_000_000.0).toLong()
             val durationSec = info.durationUs / 1_000_000.0
             require(durationSec > 0.0) { "duration unknown" }
-            var videoBps = (targetBytes.toDouble() * 8.0 * 0.94 / durationSec).toLong()
-            if (info.hasAudio && info.audioMime == "audio/mp4a-latm" || info.audioMime == "audio/aac") {
+            val outFps = outFpsFor(info, fpsOption, speed)
+            val durationEffSec = durationSec / speed.toDouble()
+            var videoBps = (targetBytes.toDouble() * 8.0 * 0.94 / durationEffSec).toLong()
+            if (info.hasAudio && speed == 1f && (info.audioMime == "audio/mp4a-latm" || info.audioMime == "audio/aac")) {
                 videoBps -= 128_000L
             }
             videoBps = videoBps.coerceAtLeast(30_000L)
-            var height = pickHeight(info, videoBps)
+            var height = pickHeight(info, videoBps, outFps)
             var lastFile: File? = null
             var lastDropped = false
             var lastError: Throwable? = null
@@ -208,7 +220,7 @@ object Transcoder {
                 val basePct = attempt * 100 / 3
                 val spanPct = 100 / 3
                 try {
-                    lastDropped = encodeOnce(input, attemptFile, info, outW, height, videoBps, fpsOption, isCancelled) { p ->
+                    lastDropped = encodeOnce(input, attemptFile, info, outW, height, videoBps, fpsOption, speed, isCancelled) { p ->
                         onProgress(basePct + p * spanPct / 100)
                     }
                 } catch (t: Throwable) {
@@ -234,7 +246,7 @@ object Transcoder {
                 } else if (size > 0) {
                     val ratio = (targetBytes.toDouble() / size.toDouble()).coerceAtMost(1.8)
                     videoBps = (videoBps.toDouble() * ratio * 0.98).toLong().coerceAtLeast(30_000L)
-                    height = pickHeight(info, videoBps)
+                    height = pickHeight(info, videoBps, outFps)
                 }
             }
             lastFile?.let { if (it.exists()) it.delete() }
@@ -243,11 +255,11 @@ object Transcoder {
         } else {
             val outH = evenDown(targetHeight)
             val outW = outputWidthFor(info, outH)
-            val fpsEff = if (fpsOption > 0) fpsOption else info.frameRate.coerceAtLeast(1)
+            val fpsEff = outFpsFor(info, fpsOption, speed)
             val bps = qualityBitrateBps(outW, outH, fpsEff, quality)
             val outFile = File(outDir, baseName + "-" + outH + "p.mp4")
             if (outFile.exists()) outFile.delete()
-            val dropped = encodeOnce(input, outFile, info, outW, outH, bps, fpsOption, isCancelled) { p -> onProgress(p) }
+            val dropped = encodeOnce(input, outFile, info, outW, outH, bps, fpsOption, speed, isCancelled) { p -> onProgress(p) }
             return EncodeResult(outFile, outW, outH, outFile.length(), null, dropped, 1)
         }
     }
@@ -281,6 +293,7 @@ object Transcoder {
         outH: Int,
         videoBps: Long,
         fpsOption: Int,
+        speed: Float,
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit
     ): Boolean {
@@ -305,7 +318,7 @@ object Transcoder {
         var audioFormat: MediaFormat? = null
         var audioTrackInSource = -1
         val audioMime = info.audioMime
-        val passthroughAudio = info.hasAudio && (audioMime == "audio/mp4a-latm" || audioMime == "audio/aac")
+        val passthroughAudio = speed == 1f && info.hasAudio && (audioMime == "audio/mp4a-latm" || audioMime == "audio/aac")
         if (info.hasAudio && !passthroughAudio) audioDropped = true
         if (passthroughAudio) {
             val ea = MediaExtractor()
@@ -333,7 +346,7 @@ object Transcoder {
         var muxVideoTrack = -1
         var muxAudioTrack = -1
 
-        val fpsEff = if (fpsOption > 0) fpsOption else info.frameRate.coerceIn(1, 60)
+        val fpsEff = outFpsFor(info, fpsOption, speed)
         val encoder = MediaCodec.createEncoderByType("video/avc")
         val encFormat = MediaFormat.createVideoFormat("video/avc", outW, outH)
         encFormat.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
@@ -446,9 +459,11 @@ object Transcoder {
             var decoderDone = false
             var eosSignalled = false
             var audioFlushed = false
-            var nextFpsPts = 0L
-            val fpsIntervalUs = if (fpsOption > 0) 1_000_000L / fpsOption.toLong() else 0L
+            val emitIntervalUs = 1_000_000L / fpsEff.coerceAtLeast(1)
+            var nextEmitPts = 0L
+            var heldMatrix: FloatArray? = null
             val durationUs = info.durationUs.coerceAtLeast(1L)
+            val durationEffUs = (durationUs.toDouble() / speed.toDouble()).toLong().coerceAtLeast(1L)
 
             while (!encoderDone) {
                 if (isCancelled()) throw CancellationException("cancelled")
@@ -475,25 +490,25 @@ object Transcoder {
                     val isEos = decInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     dec.releaseOutputBuffer(outIdx, true)
                     var drew = false
-                    if (awaitFrame(2_000L)) {
-                        val skip = if (fpsOption > 0) {
-                            if (pts < nextFpsPts) true else {
-                                nextFpsPts = pts + fpsIntervalUs
-                                false
-                            }
-                        } else false
-                        if (!skip) {
-                            val mtx = FloatArray(16)
-                            st.getTransformMatrix(mtx)
-                            renderer.drawFrame(mtx, pts)
+                    val scaledPts = (pts.toDouble() / speed.toDouble()).toLong().coerceAtLeast(0L)
+                    val heldBefore = heldMatrix
+                    if (heldBefore != null) {
+                        while (nextEmitPts <= scaledPts) {
+                            renderer.drawFrame(heldBefore, nextEmitPts)
                             drew = true
-                            val pct = (pts.coerceIn(0L, durationUs) * 100L / durationUs).toInt()
-                            onProgress(pct.coerceIn(0, 99))
+                            nextEmitPts += emitIntervalUs
                         }
+                    }
+                    if (awaitFrame(2_000L)) {
+                        val mtx = FloatArray(16)
+                        st.getTransformMatrix(mtx)
+                        heldMatrix = mtx.copyOf()
+                        val pct = (pts.coerceIn(0L, durationUs) * 100L / durationUs).toInt()
+                        onProgress(pct.coerceIn(0, 99))
                     }
                     if (drew) {
                         drainEncoder()
-                        copyAudioUpTo(pts)
+                        if (speed == 1f) copyAudioUpTo(pts)
                     }
                     if (isEos) decoderDone = true
                 }
@@ -501,6 +516,14 @@ object Transcoder {
                 drainEncoder()
 
                 if (decoderDone && !audioFlushed) {
+                    val held = heldMatrix
+                    if (held != null) {
+                        while (nextEmitPts <= durationEffUs) {
+                            renderer.drawFrame(held, nextEmitPts)
+                            nextEmitPts += emitIntervalUs
+                        }
+                    }
+                    drainEncoder()
                     copyAudioUpTo(Long.MAX_VALUE)
                     audioFlushed = true
                 }

@@ -129,6 +129,19 @@
         </select>
       </div>
     </div>
+    <div>
+      <label for="playbackSpeed" data-i18n="playbackSpeed">Kecepatan putar</label>
+      <select id="playbackSpeed">
+        <option value="0.25">0.25x</option>
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2x</option>
+        <option value="4">4x</option>
+      </select>
+    </div>
     <p class="summary mono" id="summary" aria-live="polite" data-i18n="summaryNone">Belum ada video dipilih.</p>
     <button type="button" class="btn btn-primary btn-big" id="encodeBtn" disabled data-i18n="startDownscale">Mulai downscale</button>
     <p class="hint hidden" id="webHint" data-i18n="webHint">Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.</p>
@@ -152,7 +165,7 @@
       <p class="donate-links"><a class="donate-prov" href="https://saweria.co/ArshitamaStudio" target="_blank" rel="noreferrer"><img src="/donate/saweria.png" alt="" width="48" height="48"><span>Saweria (IDR)</span></a><a class="donate-prov" href="https://paypal.me/arshitama" target="_blank" rel="noreferrer"><img src="/donate/paypal.svg" alt="" width="24" height="24"><span>PayPal (USD)</span></a><a class="donate-prov" href="https://ko-fi.com/G2G11Q9BK2" target="_blank" rel="noreferrer"><img src="/donate/kofi.svg" alt="" width="24" height="24"><span>Ko-fi</span></a><a class="donate-prov" href="https://m.dana.id/n/link/minta?full_url=https://qr.dana.id/v1/281012012020081361332203" target="_blank" rel="noreferrer"><img src="/donate/dana.png" alt="" width="48" height="48"><span>DANA</span></a></p>
       <button type="button" class="btn btn-secondary" id="donateClose" data-i18n="close">Tutup</button>
     </dialog>
-    <p data-i18n="footer">Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.0.0. © 2026 Arshitama Digital Studio.</p>
+    <p data-i18n="footer">Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.0. © 2026 Arshitama Digital Studio.</p>
   </footer>
 <script src="/app.js" defer></script>
 </body>

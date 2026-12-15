@@ -59,7 +59,7 @@ On Windows you can also double click `start.bat`. Then open http://127.0.0.1:876
 2. Pick a mode:
    - **Lower resolution** when picture size is what matters. Heights at or above your source resolution are disabled automatically.
    - **Hit a target size** when file size is what matters, for example staying under a 19.9 MB or 8 MB limit.
-3. Optional: adjust encode speed and fps.
+3. Optional: adjust encode speed, fps, and playback speed (0.25x to 4x; slowing down uses frame interpolation).
 4. Click **Start downscale**, watch the progress bar, then click **Download result**.
 
 ## Terminal UI (TUI)
@@ -77,7 +77,7 @@ python tui.py video.mp4 --target-mb 19.9 --preset medium
 
 `ffprobe` reads duration, resolution, fps, and whether audio exists. Resolution mode runs one ffmpeg pass: scale to your chosen height (even numbers, aspect ratio preserved), H.264 with CRF, AAC audio.
 
-Size mode computes a bitrate budget from your target size and the duration, picks a resolution from a ladder (2160 down to 144), encodes, then checks the output size. If it is over the cap, it lowers the bitrate (and the resolution when needed) and tries again, up to 3 attempts. If it lands far under the target, it raises the bitrate so you get the most quality your cap allows.
+Size mode computes a bitrate budget from your target size and the duration, picks a resolution from a ladder (2160 down to 144), encodes, then checks the output size. If it is over the cap, it lowers the bitrate (and the resolution when needed) and tries again, up to 3 attempts. If it lands far under the target, it raises the bitrate so you get the most quality your cap allows. Playback speed works the same everywhere: speeding up drops frames, slowing down fills gaps with motion-compensated interpolation (`minterpolate`), and audio follows with a tempo filter. Android uses the hardware encoder, so it holds or drops frames instead of true interpolation.
 
 ## Privacy
 
@@ -117,6 +117,7 @@ V-downscale adalah aplikasi web lokal kecil untuk memperkecil ukuran video. Semu
 - **Tema mengikuti sistem**: terang atau gelap mengikuti pengaturan OS.
 - **Tutup sendiri**: tutup halaman browser terakhir, aplikasi ikut berhenti.
 - Hasil selalu MP4 (H.264 + AAC, faststart).
+- Kecepatan putar 0.25x sampai 4x di semua versi: slow motion memakai interpolasi frame, kecuali Android yang memakai tahan atau drop frame dari encoder hardware.
 
 ### Cara jalan
 

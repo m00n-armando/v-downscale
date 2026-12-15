@@ -48,6 +48,7 @@ const I18N = {
     fps30: "At most 30 fps",
     fps24: "At most 24 fps",
     fps60: "At most 60 fps",
+    playbackSpeed: "Playback speed",
     startDownscale: "Start downscale",
     uploading: "Uploading file...",
     progressAria: "Downscale progress",
@@ -55,7 +56,7 @@ const I18N = {
     eta: (v) => "Estimated remaining ~" + v,
     supportText: "Support this project:",
     feedbackText: "Feedback:",
-    footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.0.0. © 2026 Arshitama Digital Studio.",
+    footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.1.0. © 2026 Arshitama Digital Studio.",
     webHint: "Encoding runs in your browser with ffmpeg.wasm. No file is uploaded, but large videos may take a while.",
     webFullText: "The web version runs in your browser and is slower. For full speed and large files, use the desktop app: ",
     webFullLink: "Download the desktop app",
@@ -134,6 +135,7 @@ const I18N = {
     fps30: "Maksimum 30 fps",
     fps24: "Maksimum 24 fps",
     fps60: "Maksimum 60 fps",
+    playbackSpeed: "Kecepatan putar",
     startDownscale: "Mulai downscale",
     uploading: "Mengunggah file...",
     progressAria: "Progres downscale",
@@ -141,7 +143,7 @@ const I18N = {
     eta: (v) => "Perkiraan sisa waktu ~" + v,
     supportText: "Dukung proyek ini:",
     feedbackText: "Feedback:",
-    footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.0.0. © 2026 Arshitama Digital Studio.",
+    footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.0. © 2026 Arshitama Digital Studio.",
     webHint: "Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.",
     webFullText: "Versi web berjalan di browser dan lebih lambat. Untuk kecepatan penuh dan file besar, pakai aplikasi desktop: ",
     webFullLink: "Unduh aplikasi desktop",
@@ -192,7 +194,7 @@ const els = {
   sizePresets: [...document.querySelectorAll("#sizePresets button")], customMB: $("customMB"),
   sizeHint: $("sizeHint"),
   crf: $("crf"), crfVal: $("crfVal"), crfHint: $("crfHint"),
-  speed: $("speed"), fps: $("fps"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), webFull: $("webFull"), slowHint: $("slowHint"),
+  speed: $("speed"), fps: $("fps"), playback: $("playbackSpeed"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), webFull: $("webFull"), slowHint: $("slowHint"),
   progressWrap: $("progressWrap"), progressLabel: $("progressLabel"),
   progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"), progressEta: $("progressEta"), donateBtn: $("donateBtn"), donateDialog: $("donateDialog"), donateClose: $("donateClose"),
   cancelBtn: $("cancelBtn"), errorBox: $("errorBox"), result: $("result"),
@@ -326,6 +328,7 @@ function refreshControls() {
   els.crf.disabled = !has || mode === "size" || busy;
   els.speed.disabled = !has || busy;
   els.fps.disabled = !has || busy;
+  els.playback.disabled = !has || busy;
   const resValid = has && targetH >= 120 && targetH <= 4320 && targetH < meta.h;
   const sizeValid = has && Number.isFinite(targetMB) && targetMB >= 0.5 && targetMB <= 8192 &&
     file && file.size > targetMB * 1000000;
@@ -338,7 +341,8 @@ function refreshControls() {
     if (file.size <= targetMB * 1000000) {
       els.sizeHint.textContent = d.alreadyUnder;
     } else if (meta.dur > 0) {
-      const vkbps = Math.max(0, Math.round(targetMB * 1000000 * 8 * 0.94 / meta.dur / 1000) - 128);
+      const spd = parseFloat(els.playback.value) || 1;
+      const vkbps = Math.max(0, Math.round(targetMB * 1000000 * 8 * 0.94 / (meta.dur / spd) / 1000) - 128);
       els.sizeHint.textContent = d.estBitrate(vkbps);
     } else {
       els.sizeHint.textContent = d.sizeAuto;
@@ -420,7 +424,7 @@ els.customMB.addEventListener("change", () => {
 });
 els.modeRes.addEventListener("click", () => setMode("res"));
 els.modeSize.addEventListener("click", () => setMode("size"));
-["crf", "speed", "fps"].forEach((id) => $(id).addEventListener("input", refreshControls));
+["crf", "speed", "fps", "playbackSpeed"].forEach((id) => $(id).addEventListener("input", refreshControls));
 function loadFile(f) {
   const d = t();
   showError("");
@@ -550,6 +554,14 @@ function pickHeight(kbps) {
   }
   return ladder.length ? ladder[ladder.length - 1] : 144;
 }
+function atempoChain(spd) {
+  const parts = [];
+  let s = spd;
+  while (s > 2) { parts.push("atempo=2.0"); s /= 2; }
+  while (s < 0.5) { parts.push("atempo=0.5"); s /= 0.5; }
+  parts.push("atempo=" + s.toFixed(4));
+  return parts.join(",");
+}
 async function encodeInBrowser() {
   const d = t();
   showError(""); hideResult(); cancelled = false;
@@ -575,8 +587,10 @@ async function encodeInBrowser() {
     }
     const targetBytes = Math.round(targetMB * 1000000);
     let kbps = 0;
+    const spd = parseFloat(els.playback.value) || 1;
+    const durEff = meta.dur > 0 ? meta.dur / spd : 0;
     if (mode === "size") {
-      kbps = meta.dur > 0 ? Math.max(30, Math.round(targetBytes * 8 * 0.94 / meta.dur / 1000) - 128) : 1000;
+      kbps = durEff > 0 ? Math.max(30, Math.round(targetBytes * 8 * 0.94 / durEff / 1000) - 128) : 1000;
       usedH = pickHeight(kbps);
     }
     const attempts = mode === "size" ? 3 : 1;
@@ -585,12 +599,25 @@ async function encodeInBrowser() {
       wasmPassKey = "wasm:" + mode + ":" + attempt;
       setProgress(0, mode === "size" ? d.statusSize : d.statusRes, { eta: true, etaKey: wasmPassKey });
       const parts = [];
-      if (els.fps.value !== "0") parts.push("fps=" + els.fps.value);
-      parts.push("scale=-2:" + usedH, "format=yuv420p");
+      const fpsCap = els.fps.value !== "0" ? parseInt(els.fps.value) : 0;
+      if (spd === 1) {
+        if (fpsCap) parts.push("fps=" + fpsCap);
+        parts.push("scale=-2:" + usedH, "format=yuv420p");
+      } else if (spd > 1) {
+        parts.push("scale=-2:" + usedH, "setpts=PTS/" + spd);
+        if (fpsCap) parts.push("fps=" + fpsCap);
+        parts.push("format=yuv420p");
+      } else {
+        const base = fpsCap || 30;
+        const interp = Math.max(base, Math.min(240, Math.round(base / spd)));
+        parts.push("scale=-2:" + usedH, "setpts=PTS/" + spd, "minterpolate=fps=" + interp + ":mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1", "format=yuv420p");
+      }
       const args = ["-i", inName, "-vf", parts.join(","), "-c:v", "libx264", "-preset", els.speed.value];
       if (mode === "size") args.push("-b:v", kbps + "k", "-maxrate", kbps + "k", "-bufsize", (Math.max(60, kbps * 2)) + "k");
       else args.push("-crf", els.crf.value);
-      args.push("-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outName);
+      args.push("-c:a", "aac", "-b:a", "128k");
+      if (spd !== 1) args.push("-af", atempoChain(spd));
+      args.push("-movflags", "+faststart", outName);
       const code = await ff.exec(args);
       if (code !== 0 && code !== undefined) throw new Error("ffmpeg exit " + code);
       if (cancelled) throw new Error("cancelled");
@@ -640,7 +667,7 @@ els.encodeBtn.addEventListener("click", () => {
   els.encodeBtn.disabled = true;
   const qs = new URLSearchParams({
     name: file.name, height: String(targetH), crf: els.crf.value,
-    preset: els.speed.value, fps: els.fps.value,
+    preset: els.speed.value, fps: els.fps.value, speed: els.playback.value,
     mode: mode, target_mb: String(targetMB)
   });
   xhr = new XMLHttpRequest();

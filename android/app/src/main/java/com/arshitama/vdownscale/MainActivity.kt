@@ -48,6 +48,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +80,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-private const val APP_VERSION_LABEL = "v1.0.0"
+private const val APP_VERSION_LABEL = "v1.1.0"
 private const val URL_SAWERIA = "https://saweria.co/ArshitamaStudio"
 private const val URL_PAYPAL = "https://paypal.me/arshitama"
 private const val URL_KOFI = "https://ko-fi.com/G2G11Q9BK2"
@@ -104,6 +105,7 @@ private data class UiStrings(
     val qualityHigh: String,
     val fps: String,
     val fpsNone: String,
+    val playback: String,
     val targetSize: String,
     val customMb: String,
     val startDownscale: String,
@@ -154,6 +156,7 @@ private val STR_EN = UiStrings(
     qualityHigh = "Smaller file, softer detail.",
     fps = "Frame rate",
     fpsNone = "As source",
+            playback = "Playback speed",
     targetSize = "Target size",
     customMb = "Custom size (MB)",
     startDownscale = "Start downscale",
@@ -169,7 +172,7 @@ private val STR_EN = UiStrings(
     close = "Close",
     supportText = "Support this project:",
     feedbackText = "Feedback:",
-    footer = "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.0.0. \u00A9 2026 Arshitama Digital Studio.",
+    footer = "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.1.0. \u00A9 2026 Arshitama Digital Studio.",
     alreadyUnder = "This file is already under the target. Lower the target or choose another video.",
     targetMiss = "The target size could not be reached after 3 attempts. Try a larger target.",
     genericError = "Something went wrong while encoding. Try another file or a lower target height.",
@@ -204,6 +207,7 @@ private val STR_ID = UiStrings(
     qualityHigh = "File lebih kecil, detail lebih lembut.",
     fps = "Frame rate",
     fpsNone = "Ikuti sumber",
+            playback = "Kecepatan putar",
     targetSize = "Ukuran target",
     customMb = "Ukuran khusus (MB)",
     startDownscale = "Mulai downscale",
@@ -219,7 +223,7 @@ private val STR_ID = UiStrings(
     close = "Tutup",
     supportText = "Dukung proyek ini:",
     feedbackText = "Feedback:",
-    footer = "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.0.0. \u00A9 2026 Arshitama Digital Studio.",
+    footer = "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.0. \u00A9 2026 Arshitama Digital Studio.",
     alreadyUnder = "File ini sudah di bawah target. Turunkan target atau pilih video lain.",
     targetMiss = "Ukuran target tidak tercapai setelah 3 percobaan. Coba target yang lebih besar.",
     genericError = "Terjadi kesalahan saat encoding. Coba file lain atau turunkan tinggi target.",
@@ -359,6 +363,7 @@ private fun VDownscaleApp() {
     var customHeightText by remember { mutableStateOf("") }
     var quality by remember { mutableStateOf(23f) }
     var fpsOption by remember { mutableIntStateOf(0) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var sizePresetMb by remember { mutableDoubleStateOf(25.0) }
     var customMbText by remember { mutableStateOf("") }
     var encoding by remember { mutableStateOf(false) }
@@ -438,6 +443,7 @@ private fun VDownscaleApp() {
         val useHeight = targetHeight
         val useQuality = quality.roundToInt()
         val useFps = fpsOption
+        val usePlayback = playbackSpeed
         val useMb = targetMb
         scope.launch {
             try {
@@ -451,6 +457,7 @@ private fun VDownscaleApp() {
                         targetHeight = useHeight,
                         quality = useQuality,
                         fpsOption = useFps,
+                        speed = usePlayback,
                         targetMb = useMb,
                         isCancelled = { cancelFlag.get() }
                     ) { p -> progress = p }
@@ -690,6 +697,23 @@ private fun VDownscaleApp() {
                         )
                     }
                 }
+                Spacer(Modifier.height(12.dp))
+                Text(str.playback, style = MaterialTheme.typography.labelLarge)
+                val playbackChoices = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 4f)
+                for (chunk in playbackChoices.chunked(4)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (f in chunk) {
+                            FilterChip(
+                                selected = playbackSpeed == f,
+                                onClick = { playbackSpeed = f },
+                                enabled = !encoding,
+                                label = { Text(if (f == 1f) "1x" else f.toString() + "x") },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
 
                 val summaryText = if (info == null) {
                     str.summaryNone
@@ -702,7 +726,7 @@ private fun VDownscaleApp() {
                         str.summaryRes(srcLabel, targetHeight, outLabel)
                     }
                 }
-                Text(summaryText, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(summaryText + if (playbackSpeed != 1f) "  " + playbackSpeed.toString().removeSuffix(".0") + "x" else "", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                 Button(
                     onClick = { startEncode() },
