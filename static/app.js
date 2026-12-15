@@ -9,7 +9,7 @@ const I18N = {
     healthReadyId: "ffmpeg ready",
     healthNotFound: "ffmpeg not found",
     healthReadyText: "ffmpeg ready",
-    healthWeb: "Web preview: encoding runs in the desktop app",
+    healthWeb: "Web version: encoding runs in your browser",
     healthWebShort: "Web preview",
     language: "Language",
     videoHeading: "Video",
@@ -53,7 +53,10 @@ const I18N = {
     progressAria: "Downscale progress",
     cancel: "Cancel",
     footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
-    webHint: "This web preview cannot encode. Run the desktop app (python app.py or Downscale.exe) to process videos.",
+    webHint: "Encoding runs in your browser with ffmpeg.wasm. No file is uploaded, but large videos may take a while.",
+    loadingEngine: "Loading the in-browser encoder (about 32 MB, first time only)...",
+    wasmFailed: "The in-browser encoder could not finish. Check your connection, then try again.",
+    wasmOver: "The result is still over the target after adjusting the bitrate. Try a larger target size.",
     alreadyUnder: "The original file is already under this target, so it does not need shrinking.",
     estBitrate: (n) => "Estimated video bitrate about " + n + " kbps. Resolution adapts to that bitrate automatically.",
     sizeAuto: "Resolution adapts automatically to the duration and the target size.",
@@ -86,7 +89,7 @@ const I18N = {
     healthChecking: "Memeriksa ffmpeg...",
     healthReady: (v) => v ? ("ffmpeg siap: " + v) : "ffmpeg siap",
     healthNotFound: "ffmpeg tidak ditemukan",
-    healthWeb: "Pratinjau web: encoding jalan di aplikasi desktop",
+    healthWeb: "Versi web: encoding berjalan di browsermu",
     language: "Bahasa",
     videoHeading: "Video",
     emptyTitle: "Belum ada video",
@@ -129,7 +132,10 @@ const I18N = {
     progressAria: "Progres downscale",
     cancel: "Batal",
     footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). © 2026 Arshitama Digital Studio.",
-    webHint: "Pratinjau web ini tidak bisa encoding. Jalankan aplikasi desktop (python app.py atau Downscale.exe) untuk memproses video.",
+    webHint: "Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.",
+    loadingEngine: "Memuat encoder di browser (sekitar 32 MB, hanya pertama kali)...",
+    wasmFailed: "Encoder di browser gagal menyelesaikan. Cek koneksi lalu coba lagi.",
+    wasmOver: "Hasilnya masih di atas target setelah bitrate disesuaikan. Coba target ukuran yang lebih besar.",
     alreadyUnder: "File asli sudah di bawah target ini, jadi tidak perlu diperkecil.",
     estBitrate: (n) => "Estimasi bitrate video sekitar " + n + " kbps. Resolusi menyesuaikan bitrate itu secara otomatis.",
     sizeAuto: "Resolusi menyesuaikan otomatis dengan durasi dan ukuran target.",
@@ -183,6 +189,7 @@ const els = {
 let file = null, meta = null, objectUrl = null, targetH = 720, targetMB = 25, mode = "res";
 let jobId = null, pollTimer = null, xhr = null, cancelled = false;
 let webMode = false;
+let jobActive = false, ffInst = null, ffPromise = null;
 let healthState = { kind: "checking", version: "" };
 const fmtBytes = (n) => {
   if (!n && n !== 0) return "-";
@@ -224,7 +231,7 @@ function renderHealth() {
 function refreshControls() {
   const d = t();
   const has = !!meta;
-  const busy = !!pollTimer;
+  const busy = !!pollTimer || jobActive;
   els.modeRes.disabled = busy;
   els.modeSize.disabled = busy;
   els.presets.forEach((b) => {
@@ -246,7 +253,7 @@ function refreshControls() {
   const sizeValid = has && Number.isFinite(targetMB) && targetMB >= 0.5 && targetMB <= 8192 &&
     file && file.size > targetMB * 1000000;
   const valid = mode === "size" ? sizeValid : resValid;
-  els.encodeBtn.disabled = !valid || busy || webMode;
+  els.encodeBtn.disabled = !valid || busy;
   els.webHint.classList.toggle("hidden", !webMode);
   if (has && mode === "size") {
     if (file.size <= targetMB * 1000000) {
@@ -421,8 +428,115 @@ async function pollJob() {
     jobId = null; refreshControls();
   } catch (e) { /* server busy, retry on the next tick */ }
 }
+async function loadFFmpeg() {
+  if (ffInst) return ffInst;
+  if (!ffPromise) {
+    ffPromise = (async () => {
+      const [{ FFmpeg }, { fetchFile }] = await Promise.all([
+        import("@ffmpeg/ffmpeg"),
+        import("@ffmpeg/util")
+      ]);
+      const ff = new FFmpeg();
+      ff._fetchFile = fetchFile;
+      await ff.load({ coreURL: "/vendor/core/ffmpeg-core.js", wasmURL: "/vendor/core/ffmpeg-core.wasm" });
+      ffInst = ff;
+      return ff;
+    })();
+  }
+  return ffPromise;
+}
+function heightLadderBelow(h) {
+  return [2160, 1440, 1080, 720, 480, 360, 270, 180, 144].filter((x) => x < h);
+}
+function pickHeight(kbps) {
+  const ladder = heightLadderBelow(meta.h);
+  for (const h of ladder) {
+    const w = even(meta.w * h / meta.h);
+    if (kbps * 1000 / (w * h * 30) >= 0.06) return h;
+  }
+  return ladder.length ? ladder[ladder.length - 1] : 144;
+}
+async function encodeInBrowser() {
+  const d = t();
+  showError(""); hideResult(); cancelled = false;
+  els.progressWrap.classList.remove("hidden");
+  jobActive = true;
+  refreshControls();
+  const dot = file.name.lastIndexOf(".");
+  const inName = "input" + (dot > 0 ? file.name.slice(dot) : ".mp4");
+  const outName = "output.mp4";
+  let usedH = targetH, outSize = 0, outUrl = null;
+  try {
+    setProgress(2, d.loadingEngine);
+    const ff = await loadFFmpeg();
+    if (cancelled) throw new Error("cancelled");
+    for (const n of [inName, outName]) { try { await ff.deleteFile(n); } catch (e) {} }
+    await ff.writeFile(inName, await ff._fetchFile(file));
+    if (cancelled) throw new Error("cancelled");
+    if (!ff._progBound) {
+      ff._progBound = true;
+      ff.on("progress", ({ progress }) => {
+        if (!cancelled) setProgress(Math.round(progress * 100), mode === "size" ? t().statusSize : t().statusRes);
+      });
+    }
+    const targetBytes = Math.round(targetMB * 1000000);
+    let kbps = 0;
+    if (mode === "size") {
+      kbps = meta.dur > 0 ? Math.max(30, Math.round(targetBytes * 8 * 0.94 / meta.dur / 1000) - 128) : 1000;
+      usedH = pickHeight(kbps);
+    }
+    const attempts = mode === "size" ? 3 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (cancelled) throw new Error("cancelled");
+      const parts = [];
+      if (els.fps.value !== "0") parts.push("fps=" + els.fps.value);
+      parts.push("scale=-2:" + usedH, "format=yuv420p");
+      const args = ["-i", inName, "-vf", parts.join(","), "-c:v", "libx264", "-preset", els.speed.value];
+      if (mode === "size") args.push("-b:v", kbps + "k", "-maxrate", kbps + "k", "-bufsize", (Math.max(60, kbps * 2)) + "k");
+      else args.push("-crf", els.crf.value);
+      args.push("-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outName);
+      const code = await ff.exec(args);
+      if (code !== 0 && code !== undefined) throw new Error("ffmpeg exit " + code);
+      if (cancelled) throw new Error("cancelled");
+      const data = await ff.readFile(outName);
+      outSize = data.byteLength;
+      if (mode === "size" && outSize > targetBytes && attempt < attempts - 1) {
+        const ratio = targetBytes / outSize;
+        kbps = Math.max(30, Math.round(kbps * ratio * 0.97));
+        if (ratio < 0.65) {
+          const lower = heightLadderBelow(usedH);
+          if (lower.length) usedH = lower[0];
+        }
+        try { await ff.deleteFile(outName); } catch (e) {}
+        continue;
+      }
+      outUrl = URL.createObjectURL(new Blob([data], { type: "video/mp4" }));
+      break;
+    }
+    if (!outUrl) throw new Error("over-target");
+    const stem = file.name.replace(/\.[^.]+$/, "");
+    els.rRes.textContent = outDims(usedH);
+    els.rSize.textContent = fmtBytes(outSize);
+    els.rSave.textContent = d.smallerPct(Math.max(0, Math.round((1 - outSize / file.size) * 100)));
+    els.rTargetRow.classList.toggle("hidden", mode !== "size");
+    if (mode === "size") els.rTarget.textContent = "max " + fmtMb(targetMB) + " MB";
+    els.downloadBtn.href = outUrl;
+    els.downloadBtn.setAttribute("download", stem + (mode === "size" ? ("-max" + fmtMb(targetMB) + "MB.mp4") : ("-" + usedH + "p.mp4")));
+    els.resultPreview.src = outUrl;
+    els.result.classList.remove("hidden");
+    els.result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    for (const n of [inName, outName]) { try { await ff.deleteFile(n); } catch (e) {} }
+  } catch (e) {
+    if (!cancelled) showError(e && e.message === "over-target" ? d.wasmOver : d.wasmFailed);
+  } finally {
+    jobActive = false;
+    els.progressWrap.classList.add("hidden");
+    refreshControls();
+  }
+}
 els.encodeBtn.addEventListener("click", () => {
   if (!file || !meta) return;
+  if (webMode) { encodeInBrowser(); return; }
   const d = t();
   showError(""); hideResult(); cancelled = false;
   els.progressWrap.classList.remove("hidden");
@@ -466,6 +580,8 @@ els.encodeBtn.addEventListener("click", () => {
 els.cancelBtn.addEventListener("click", async () => {
   cancelled = true;
   if (xhr) xhr.abort();
+  if (ffInst) { try { ffInst.terminate(); } catch (e) {} ffInst = null; ffPromise = null; }
+  jobActive = false;
   if (jobId) { try { await fetch("/api/jobs/" + jobId, { method: "DELETE" }); } catch (e) {} }
   stopPolling(); jobId = null;
   els.progressWrap.classList.add("hidden");
@@ -482,8 +598,8 @@ function startSession() {
 }
 fetch("/api/health").then(async (r) => {
   if (r.status === 404) {
-    // Static web hosting has no local encoder behind /api. Show a calm
-    // preview note instead of the red server error, and keep Start disabled.
+    // Static web hosting has no local /api encoder. Web mode encodes
+    // in the browser with ffmpeg.wasm instead, see encodeInBrowser().
     webMode = true;
     healthState = { kind: "web", version: "" };
     renderHealth();

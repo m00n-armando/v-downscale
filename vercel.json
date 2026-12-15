@@ -16,6 +16,10 @@
     {
       "source": "/logo.png",
       "destination": "/static/logo.png"
+    },
+    {
+      "source": "/vendor/:path*",
+      "destination": "/static/vendor/:path*"
     }
   ]
 }
