@@ -19,6 +19,9 @@ input[type=number]{cursor:text}
 button:disabled{cursor:not-allowed;opacity:.45}
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:22px 20px 6px}
 .wordmark{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;color:var(--accent)}
+.update-banner{margin:10px 20px 0;padding:10px 14px;border-radius:8px;background:var(--accent);color:#fff;display:flex;gap:12px;align-items:center;font-size:14px}
+.update-banner a{color:#fff;font-weight:700;text-underline-offset:2px}
+.update-close{margin-left:auto;background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px}
 .brand{display:flex;align-items:center;gap:12px}
 .brand-text{min-width:0}
 .brand-logo{width:44px;height:44px;border-radius:8px;display:block;flex:none}

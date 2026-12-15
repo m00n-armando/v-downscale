@@ -65,7 +65,7 @@ def _find_tool(name):
     return shutil.which(name)
 
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 FFMPEG = _find_tool("ffmpeg")
 FFPROBE = _find_tool("ffprobe")
 

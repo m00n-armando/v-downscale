@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -76,11 +77,52 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-private const val APP_VERSION_LABEL = "v1.1.0"
+private const val APP_VERSION_LABEL = "v1.1.1"
+private fun fmtVerParts(v: String): List<Int> {
+    val parts = v.split(".").take(3).map { seg -> seg.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+    return parts + List(3 - parts.size) { 0 }
+}
+
+private fun isNewerVersion(latest: String, current: String): Boolean {
+    val a = fmtVerParts(latest)
+    val b = fmtVerParts(current)
+    for (i in 0..2) {
+        if (a[i] != b[i]) return a[i] > b[i]
+    }
+    return false
+}
+
+private fun fetchLatestTag(): String? {
+    return try {
+        val conn = (URL("https://api.github.com/repos/m00n-armando/v-downscale/releases/latest").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 5000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "V-downscale-Android")
+        }
+        val code = conn.responseCode
+        val text = if (code in 200..299) conn.inputStream.bufferedReader().readText() else ""
+        conn.disconnect()
+        val marker = "\"tag_name\""
+        val idx = text.indexOf(marker)
+        if (idx < 0) null else {
+            val colon = text.indexOf(':', idx + marker.length)
+            val q1 = if (colon >= 0) text.indexOf('"', colon) else -1
+            val q2 = if (q1 >= 0) text.indexOf('"', q1 + 1) else -1
+            if (q1 >= 0 && q2 > q1) text.substring(q1 + 1, q2).removePrefix("v") else null
+        }
+    } catch (t: Throwable) {
+        null
+    }
+}
+
 private const val URL_SAWERIA = "https://saweria.co/ArshitamaStudio"
 private const val URL_PAYPAL = "https://paypal.me/arshitama"
 private const val URL_KOFI = "https://ko-fi.com/G2G11Q9BK2"
@@ -106,6 +148,8 @@ private data class UiStrings(
     val fps: String,
     val fpsNone: String,
     val playback: String,
+    val updateAvailable: String,
+    val updateGet: String,
     val targetSize: String,
     val customMb: String,
     val startDownscale: String,
@@ -157,6 +201,8 @@ private val STR_EN = UiStrings(
     fps = "Frame rate",
     fpsNone = "As source",
             playback = "Playback speed",
+            updateAvailable = "Version %s is available.",
+            updateGet = "Download the update",
     targetSize = "Target size",
     customMb = "Custom size (MB)",
     startDownscale = "Start downscale",
@@ -172,7 +218,7 @@ private val STR_EN = UiStrings(
     close = "Close",
     supportText = "Support this project:",
     feedbackText = "Feedback:",
-    footer = "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.1.0. \u00A9 2026 Arshitama Digital Studio.",
+    footer = "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.1.1. \u00A9 2026 Arshitama Digital Studio.",
     alreadyUnder = "This file is already under the target. Lower the target or choose another video.",
     targetMiss = "The target size could not be reached after 3 attempts. Try a larger target.",
     genericError = "Something went wrong while encoding. Try another file or a lower target height.",
@@ -208,6 +254,8 @@ private val STR_ID = UiStrings(
     fps = "Frame rate",
     fpsNone = "Ikuti sumber",
             playback = "Kecepatan putar",
+            updateAvailable = "Versi %s sudah tersedia.",
+            updateGet = "Unduh update",
     targetSize = "Ukuran target",
     customMb = "Ukuran khusus (MB)",
     startDownscale = "Mulai downscale",
@@ -223,7 +271,7 @@ private val STR_ID = UiStrings(
     close = "Tutup",
     supportText = "Dukung proyek ini:",
     feedbackText = "Feedback:",
-    footer = "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.0. \u00A9 2026 Arshitama Digital Studio.",
+    footer = "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.1. \u00A9 2026 Arshitama Digital Studio.",
     alreadyUnder = "File ini sudah di bawah target. Turunkan target atau pilih video lain.",
     targetMiss = "Ukuran target tidak tercapai setelah 3 percobaan. Coba target yang lebih besar.",
     genericError = "Terjadi kesalahan saat encoding. Coba file lain atau turunkan tinggi target.",
@@ -373,7 +421,15 @@ private fun VDownscaleApp() {
     var result by remember { mutableStateOf<EncodeResult?>(null) }
     var resultThumb by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var showDonate by remember { mutableStateOf(false) }
+    var updateTag by remember { mutableStateOf<String?>(null) }
     val cancelFlag = remember { AtomicBoolean(false) }
+    LaunchedEffect(Unit) {
+        val dismissed = prefs.getString("vd-update-dismissed", "") ?: ""
+        val tag = withContext(Dispatchers.IO) { fetchLatestTag() }
+        if (tag != null && tag != dismissed && isNewerVersion(tag, APP_VERSION_LABEL.removePrefix("v"))) {
+            updateTag = tag
+        }
+    }
 
     val targetHeight = customHeightText.toIntOrNull() ?: resPreset
     val targetMb = customMbText.toDoubleOrNull() ?: sizePresetMb
@@ -522,6 +578,38 @@ private fun VDownscaleApp() {
                 }, modifier = Modifier.height(44.dp)) { Text("ID") }
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = {}, modifier = Modifier.height(44.dp)) { Text("EN") }
+            }
+        }
+
+        val shownTag = updateTag
+        if (shownTag != null) {
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        str.updateAvailable.format(shownTag),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/m00n-armando/v-downscale/releases/latest"))
+                        context.startActivity(intent)
+                    }) {
+                        Text(str.updateGet, color = MaterialTheme.colorScheme.onPrimary)
+                    }
+                    TextButton(onClick = {
+                        prefs.edit().putString("vd-update-dismissed", shownTag).apply()
+                        updateTag = null
+                    }) {
+                        Text("×", color = MaterialTheme.colorScheme.onPrimary)
+                    }
+                }
             }
         }
 

@@ -1,4 +1,5 @@
 "use strict";
+const APP_VERSION = "1.1.1";
 const $ = (id) => document.getElementById(id);
 const I18N = {
   en: {
@@ -56,7 +57,10 @@ const I18N = {
     eta: (v) => "Estimated remaining ~" + v,
     supportText: "Support this project:",
     feedbackText: "Feedback:",
-    footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.1.0. © 2026 Arshitama Digital Studio.",
+    footer: "Your files never leave your device. Output is always mp4 (H.264 + AAC). V-downscale v1.1.1. © 2026 Arshitama Digital Studio.",
+    updateAvailable: (v) => "Version " + v + " is available.",
+    updateGet: "Download the update",
+    updateCloseAria: "Dismiss update notice",
     webHint: "Encoding runs in your browser with ffmpeg.wasm. No file is uploaded, but large videos may take a while.",
     webFullText: "The web version runs in your browser and is slower. For full speed and large files, use the desktop app: ",
     webFullLink: "Download the desktop app",
@@ -143,7 +147,10 @@ const I18N = {
     eta: (v) => "Perkiraan sisa waktu ~" + v,
     supportText: "Dukung proyek ini:",
     feedbackText: "Feedback:",
-    footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.0. © 2026 Arshitama Digital Studio.",
+    footer: "Filemu tidak pernah meninggalkan perangkatmu. Hasil selalu mp4 (H.264 + AAC). V-downscale v1.1.1. © 2026 Arshitama Digital Studio.",
+    updateAvailable: (v) => "Versi " + v + " sudah tersedia.",
+    updateGet: "Unduh update",
+    updateCloseAria: "Tutup pemberitahuan update",
     webHint: "Encoding berjalan di browsermu dengan ffmpeg.wasm. Tidak ada file yang diunggah, tapi video besar bisa memakan waktu.",
     webFullText: "Versi web berjalan di browser dan lebih lambat. Untuk kecepatan penuh dan file besar, pakai aplikasi desktop: ",
     webFullLink: "Unduh aplikasi desktop",
@@ -194,7 +201,7 @@ const els = {
   sizePresets: [...document.querySelectorAll("#sizePresets button")], customMB: $("customMB"),
   sizeHint: $("sizeHint"),
   crf: $("crf"), crfVal: $("crfVal"), crfHint: $("crfHint"),
-  speed: $("speed"), fps: $("fps"), playback: $("playbackSpeed"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), webFull: $("webFull"), slowHint: $("slowHint"),
+  speed: $("speed"), fps: $("fps"), playback: $("playbackSpeed"), summary: $("summary"), encodeBtn: $("encodeBtn"), webHint: $("webHint"), webFull: $("webFull"), slowHint: $("slowHint"), updateBanner: $("updateBanner"), updateText: $("updateText"), updateLink: $("updateLink"), updateClose: $("updateClose"),
   progressWrap: $("progressWrap"), progressLabel: $("progressLabel"),
   progressPct: $("progressPct"), progressBar: $("progressBar"), progressFill: $("progressFill"), progressEta: $("progressEta"), donateBtn: $("donateBtn"), donateDialog: $("donateDialog"), donateClose: $("donateClose"),
   cancelBtn: $("cancelBtn"), errorBox: $("errorBox"), result: $("result"),
@@ -385,6 +392,46 @@ function setMode(m) {
   els.crfField.classList.toggle("hidden", m !== "res");
   refreshControls();
 }
+let updateTagShown = "";
+function verNewer(latest, current) {
+  const parts = (v) => String(v).split(".").slice(0, 3).map((s) => {
+    const m = String(s).match(/^\d+/);
+    return m ? parseInt(m[0], 10) : 0;
+  });
+  const a = parts(latest), b = parts(current);
+  while (a.length < 3) a.push(0);
+  while (b.length < 3) b.push(0);
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i];
+  }
+  return false;
+}
+function renderUpdate() {
+  const d = t();
+  if (!updateTagShown) { els.updateBanner.classList.add("hidden"); return; }
+  els.updateText.textContent = d.updateAvailable(updateTagShown);
+  els.updateLink.textContent = d.updateGet;
+  els.updateBanner.classList.remove("hidden");
+}
+function checkUpdate() {
+  let dismissedTag = "";
+  try { dismissedTag = localStorage.getItem("vd-update-dismissed") || ""; } catch (e) {}
+  fetch("https://api.github.com/repos/m00n-armando/v-downscale/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!j || !j.tag_name) return;
+      const tag = String(j.tag_name).replace(/^v/, "");
+      if (tag !== dismissedTag && verNewer(tag, APP_VERSION)) {
+        updateTagShown = tag;
+        renderUpdate();
+      }
+    })
+    .catch(() => {});
+}
+els.updateClose.addEventListener("click", () => {
+  try { localStorage.setItem("vd-update-dismissed", updateTagShown); } catch (e) {}
+  els.updateBanner.classList.add("hidden");
+});
 function applyLang(save) {
   const d = t();
   document.documentElement.lang = lang;
@@ -400,7 +447,7 @@ function applyLang(save) {
     if (typeof d[k] === "string") el.setAttribute("aria-label", d[k]);
   });
   if (file && !meta) els.mRes.textContent = d.reading;
-  renderHealth();
+  renderHealth(); renderUpdate();
   renderEta();
   refreshControls();
   if (save) { try { localStorage.setItem("vd-lang", lang); } catch (e) {} }
@@ -745,3 +792,4 @@ fetch("/api/health").then(async (r) => {
   }
 });
 applyLang(false);
+checkUpdate();

@@ -9,7 +9,9 @@ Copyright (C) 2026 Arshitama Digital Studio. Licensed under GPL-3.0.
 See LICENSE in this folder.
 """
 import argparse
+import json
 import os
+import urllib.request
 import shutil
 import subprocess
 import sys
@@ -17,7 +19,7 @@ import threading
 import time
 from pathlib import Path
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 ALLOWED_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PRESET_NAMES = ["ultrafast", "superfast", "veryfast", "fast", "medium"]
 HEIGHT_PRESETS = [1080, 720, 480, 360]
@@ -83,6 +85,7 @@ def tool(name):
 STR = {
     "id": {
         "subtitle": "Kecilkan video, tanpa upload ke mana-mana.",
+        "updateLine": "Versi baru {v} sudah tersedia. Unduh di https://github.com/m00n-armando/v-downscale/releases/latest",
         "file": "File video",
         "fileEmpty": "Ketik atau tempel path video, lalu Enter",
         "mode": "Mode",
@@ -126,6 +129,7 @@ STR = {
     },
     "en": {
         "subtitle": "Shrink videos, no uploads anywhere.",
+        "updateLine": "Version {v} is available. Download at https://github.com/m00n-armando/v-downscale/releases/latest",
         "file": "Video file",
         "fileEmpty": "Type or paste a video path, then Enter",
         "mode": "Mode",
@@ -530,6 +534,36 @@ class Term:
         return ch if ch.isprintable() else None
 
 
+def ver_newer(latest, current=APP_VERSION):
+    def parts(v):
+        out = []
+        for seg in str(v).split(".")[:3]:
+            digits = ""
+            for ch in seg:
+                if ch.isdigit():
+                    digits += ch
+                else:
+                    break
+            out.append(int(digits) if digits else 0)
+        while len(out) < 3:
+            out.append(0)
+        return out
+    return parts(latest) > parts(current)
+
+
+def fetch_latest_tag():
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/m00n-armando/v-downscale/releases/latest",
+            headers={"User-Agent": "V-downscale/" + APP_VERSION})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8", "ignore"))
+        tag = str(data.get("tag_name") or "").lstrip("v")
+        return tag or None
+    except Exception:
+        return None
+
+
 class App:
     def __init__(self):
         self.lang = "id"
@@ -743,6 +777,9 @@ class App:
         lines = []
         title = f"V-downscale v{APP_VERSION} (TUI)"
         lines.append(ACCENT_FG + title + RESET + "   " + DIM + self.t("subtitle") + RESET)
+        _ut = getattr(self, "update_tag", "")
+        if _ut:
+            lines.append(DIM + self.t("updateLine").format(v=_ut) + RESET)
         lines.append("")
         if self.state == "encoding":
             lines.append(self.t("working"))
@@ -858,6 +895,14 @@ class App:
         return f"{name} ({fmt_size(m['size'])}) -> max {fmt_mb(mb)} MB"
 
     def run(self):
+        self.update_tag = ""
+
+        def _check():
+            tag = fetch_latest_tag()
+            if tag and ver_newer(tag):
+                self.update_tag = tag
+
+        threading.Thread(target=_check, daemon=True).start()
         with Term() as term:
             while True:
                 width = shutil.get_terminal_size((80, 24)).columns
